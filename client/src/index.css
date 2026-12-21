@@ -1,0 +1,24 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --color-canvas: #F7F5F0;
+  --color-paper: #FFFFFF;
+  --color-border: #E4E0D8;
+  --color-ink: #1A1918;
+  --color-muted: #5C5852;
+  --color-forest: #1B3B36;
+  --color-terracotta: #C95232;
+  --color-confirmed-bg: #E6F2EC;
+  --color-confirmed-text: #2D6A4F;
+  --color-unclear-bg: #FDF3E3;
+  --color-unclear-text: #9A5B13;
+  --color-missing-bg: #FBEAE8;
+  --color-missing-text: #A63429;
+}
+
+body {
+  background-color: var(--color-canvas);
+  color: var(--color-ink);
+}
