@@ -90,9 +90,9 @@ export default function QuestionsPanel({
   };
 
   return (
-    <section className="bg-paper border border-border rounded-lg overflow-hidden">
-      <div className="px-5 py-3.5 border-b border-border bg-canvas/40 flex flex-wrap items-center justify-between gap-3">
-        <span className="font-mono text-[11px] font-medium uppercase tracking-wider text-forest">
+    <section className="bg-paper border border-border rounded-2xl shadow-card overflow-hidden">
+      <div className="px-5 py-3.5 border-b border-border bg-canvas/55 flex flex-wrap items-center justify-between gap-3">
+        <span className="font-mono text-[11px] font-medium uppercase tracking-wider text-plum">
           Prioritised Client Questions
         </span>
 
@@ -101,7 +101,7 @@ export default function QuestionsPanel({
             <button
               type="button"
               onClick={handleRequestReset}
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md text-xs font-medium border bg-paper text-muted border-border hover:text-ink hover:border-ink/40 transition-colors focus:outline-none focus:ring-2 focus:ring-forest"
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium border bg-paper text-muted border-border hover:text-plum hover:border-iris/50 transition-colors focus:outline-none focus:ring-2 focus:ring-iris"
             >
               <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
               Reset
@@ -111,19 +111,19 @@ export default function QuestionsPanel({
           <button
             type="button"
             onClick={handleAddQuestion}
-            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md text-xs font-medium border bg-paper text-ink border-border hover:border-forest/60 transition-colors focus:outline-none focus:ring-2 focus:ring-forest"
+            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium border bg-paper text-plum border-border hover:border-iris/50 hover:bg-iris-soft/50 transition-colors focus:outline-none focus:ring-2 focus:ring-iris"
           >
-            <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+            <Plus className="w-3.5 h-3.5 text-iris" aria-hidden="true" />
             Add question
           </button>
 
           <button
             type="button"
             onClick={() => triggerCopy('questions', formatQuestionsMessage(questions))}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium border transition-colors focus:outline-none focus:ring-2 focus:ring-forest ${
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors focus:outline-none focus:ring-2 focus:ring-iris ${
               copiedTarget === 'questions'
                 ? 'bg-confirmed-bg text-confirmed-text border-confirmed-text/30'
-                : 'bg-paper text-ink border-border hover:border-forest/60'
+                : 'bg-paper text-plum border-border hover:border-iris/60'
             }`}
           >
             {copiedTarget === 'questions' ? (
@@ -144,10 +144,10 @@ export default function QuestionsPanel({
             onClick={() =>
               triggerCopy('all', formatBriefAndQuestions(brief, questions, checklist))
             }
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium border transition-colors focus:outline-none focus:ring-2 focus:ring-forest ${
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors focus:outline-none focus:ring-2 focus:ring-iris ${
               copiedTarget === 'all'
                 ? 'bg-confirmed-bg text-confirmed-text border-confirmed-text/30'
-                : 'bg-forest text-paper border-forest hover:bg-forest/90'
+                : 'bg-iris text-paper border-iris hover:bg-iris-deep'
             }`}
           >
             {copiedTarget === 'all' ? (
@@ -177,21 +177,21 @@ export default function QuestionsPanel({
       {confirmingReset && (
         <div
           role="alert"
-          className="px-5 py-3 bg-unclear-bg/70 border-b border-unclear-text/25 flex flex-wrap items-center justify-between gap-3 text-xs text-ink"
+          className="px-5 py-3 bg-unclear-bg/70 border-b border-unclear-text/25 flex flex-wrap items-center justify-between gap-3 text-xs text-plum"
         >
           <span>Restore the original AI questions? Your edits and ordering will be replaced.</span>
           <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={() => setConfirmingReset(false)}
-              className="px-2.5 py-1 rounded border border-border bg-paper text-ink hover:border-ink/40"
+              className="px-2.5 py-1 rounded-md border border-border bg-paper text-plum hover:border-iris/50"
             >
               Keep Edits
             </button>
             <button
               type="button"
               onClick={handleConfirmReset}
-              className="px-2.5 py-1 rounded border border-missing-text/40 bg-missing-bg text-missing-text font-medium hover:brightness-95"
+              className="px-2.5 py-1 rounded-md border border-missing-text/40 bg-missing-bg text-missing-text font-medium hover:brightness-95"
             >
               Restore Questions
             </button>
@@ -205,7 +205,7 @@ export default function QuestionsPanel({
           <button
             type="button"
             onClick={handleAddQuestion}
-            className="inline-flex items-center gap-1 text-xs font-medium text-forest hover:text-forest/80"
+            className="inline-flex items-center gap-1 text-xs font-medium text-iris hover:text-iris-deep"
           >
             <Plus className="w-3.5 h-3.5" aria-hidden="true" />
             Add a question for your client
@@ -215,10 +215,17 @@ export default function QuestionsPanel({
         <ol className="divide-y divide-border">
           {questions.map((item, index) => {
             const isEditingItem = editingId === item.id;
+            const isTopPriority = item.priority === 1 || index === 0;
 
             return (
               <li key={item.id} className="px-5 py-4 flex items-start gap-3">
-                <span className="font-mono text-xs font-medium text-terracotta pt-1 shrink-0 w-6">
+                <span
+                  className={`font-mono text-xs font-medium shrink-0 w-7 h-7 rounded-lg flex items-center justify-center tabular-nums ${
+                    isTopPriority
+                      ? 'bg-citrus/80 text-plum'
+                      : 'bg-canvas text-muted border border-border'
+                  }`}
+                >
                   {String(index + 1).padStart(2, '0')}
                 </span>
 
@@ -233,7 +240,7 @@ export default function QuestionsPanel({
                         }
                         placeholder="Write a concise clarification question..."
                         aria-label={`Edit question ${index + 1}`}
-                        className="w-full px-3 py-2 rounded-md border border-border bg-canvas/40 text-sm text-ink focus:outline-none focus:border-forest resize-y"
+                        className="w-full px-3 py-2 rounded-lg border border-border bg-canvas/45 text-sm text-plum focus:outline-none focus:border-iris focus:ring-2 focus:ring-iris/15 resize-y"
                       />
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex flex-wrap items-center gap-2">
@@ -246,7 +253,7 @@ export default function QuestionsPanel({
                               onChange={(event) =>
                                 handleFieldChange(item.id, 'category', event.target.value)
                               }
-                              className="w-36 px-2 py-1 rounded border border-border bg-paper text-xs text-ink focus:outline-none focus:border-forest"
+                              className="w-36 px-2 py-1 rounded-md border border-border bg-paper text-xs text-plum focus:outline-none focus:border-iris"
                             />
                             <datalist id={`q-cat-list-${item.id}`}>
                               {SUGGESTED_CATEGORIES.map((cat) => (
@@ -264,7 +271,7 @@ export default function QuestionsPanel({
                               onChange={(event) =>
                                 handlePriorityChange(item.id, event.target.value)
                               }
-                              className="w-16 px-2 py-1 rounded border border-border bg-paper text-xs text-ink focus:outline-none focus:border-forest"
+                              className="w-16 px-2 py-1 rounded-md border border-border bg-paper text-xs text-plum focus:outline-none focus:border-iris"
                             />
                           </label>
                         </div>
@@ -272,7 +279,7 @@ export default function QuestionsPanel({
                         <button
                           type="button"
                           onClick={() => setEditingId(null)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-forest text-paper text-xs font-medium hover:bg-forest/90"
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-iris text-paper text-xs font-medium hover:bg-iris-deep"
                         >
                           <Check className="w-3 h-3" aria-hidden="true" />
                           Done
@@ -281,26 +288,32 @@ export default function QuestionsPanel({
                     </div>
                   ) : (
                     <>
-                      <p className="text-sm text-ink leading-relaxed">
+                      <p className="text-sm text-plum leading-relaxed">
                         {item.question || (
                           <span className="italic text-muted">Untitled question</span>
                         )}
                       </p>
 
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="inline-block font-mono text-[10px] uppercase tracking-wider text-muted bg-canvas border border-border rounded px-2 py-0.5">
+                        <span className="inline-block font-mono text-[10px] uppercase tracking-wider text-muted bg-canvas border border-border rounded-md px-2 py-0.5">
                           {item.category || 'General'}
                         </span>
-                        <span className="inline-block font-mono text-[10px] uppercase tracking-wider text-muted bg-canvas border border-border rounded px-2 py-0.5">
+                        <span
+                          className={`inline-block font-mono text-[10px] uppercase tracking-wider rounded-md px-2 py-0.5 ${
+                            isTopPriority
+                              ? 'bg-citrus/60 text-plum font-medium'
+                              : 'text-muted bg-canvas border border-border'
+                          }`}
+                        >
                           P{item.priority}
                         </span>
                         {item.sourceType === 'user_added' && (
-                          <span className="inline-block font-mono text-[10px] uppercase tracking-wider text-forest bg-canvas border border-border rounded px-2 py-0.5">
+                          <span className="inline-block font-mono text-[10px] uppercase tracking-wider text-iris-deep bg-iris-soft border border-iris/20 rounded-md px-2 py-0.5">
                             User-added
                           </span>
                         )}
                         {item.sourceType === 'user_edited' && (
-                          <span className="inline-block font-mono text-[10px] uppercase tracking-wider text-unclear-text bg-unclear-bg border border-unclear-text/20 rounded px-2 py-0.5">
+                          <span className="inline-block font-mono text-[10px] uppercase tracking-wider text-unclear-text bg-unclear-bg border border-unclear-text/20 rounded-md px-2 py-0.5">
                             User-edited
                           </span>
                         )}
@@ -311,7 +324,7 @@ export default function QuestionsPanel({
                             disabled={index === 0}
                             onClick={() => handleMove(index, -1)}
                             aria-label={`Move question ${index + 1} up`}
-                            className="p-1 rounded text-muted hover:text-ink hover:bg-canvas transition-colors disabled:opacity-30 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-forest"
+                            className="p-1.5 rounded-md text-muted hover:text-plum hover:bg-canvas transition-colors disabled:opacity-30 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-iris"
                           >
                             <ArrowUp className="w-3.5 h-3.5" aria-hidden="true" />
                           </button>
@@ -320,7 +333,7 @@ export default function QuestionsPanel({
                             disabled={index === questions.length - 1}
                             onClick={() => handleMove(index, 1)}
                             aria-label={`Move question ${index + 1} down`}
-                            className="p-1 rounded text-muted hover:text-ink hover:bg-canvas transition-colors disabled:opacity-30 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-forest"
+                            className="p-1.5 rounded-md text-muted hover:text-plum hover:bg-canvas transition-colors disabled:opacity-30 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-iris"
                           >
                             <ArrowDown className="w-3.5 h-3.5" aria-hidden="true" />
                           </button>
@@ -328,7 +341,7 @@ export default function QuestionsPanel({
                             type="button"
                             onClick={() => setEditingId(item.id)}
                             aria-label={`Edit question ${index + 1}`}
-                            className="p-1 rounded text-muted hover:text-ink hover:bg-canvas transition-colors focus:outline-none focus:ring-2 focus:ring-forest"
+                            className="p-1.5 rounded-md text-muted hover:text-plum hover:bg-canvas transition-colors focus:outline-none focus:ring-2 focus:ring-iris"
                           >
                             <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
                           </button>
@@ -336,7 +349,7 @@ export default function QuestionsPanel({
                             type="button"
                             onClick={() => handleDeleteQuestion(item.id)}
                             aria-label={`Delete question ${index + 1}`}
-                            className="p-1 rounded text-muted hover:text-missing-text hover:bg-missing-bg/60 transition-colors focus:outline-none focus:ring-2 focus:ring-forest"
+                            className="p-1.5 rounded-md text-muted hover:text-missing-text hover:bg-missing-bg/60 transition-colors focus:outline-none focus:ring-2 focus:ring-iris"
                           >
                             <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                           </button>

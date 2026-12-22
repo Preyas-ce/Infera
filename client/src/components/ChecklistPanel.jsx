@@ -74,7 +74,7 @@ export default function ChecklistPanel({
     if (item.status === 'confirmed') {
       return item.provenanceStatus === 'evidence_backed'
         ? 'bg-confirmed-bg text-confirmed-text border-confirmed-text/20'
-        : 'bg-canvas text-forest border-border';
+        : 'bg-iris-soft text-iris-deep border-iris/20';
     }
     if (item.provenanceStatus === 'unverified_downgraded') {
       return 'bg-missing-bg text-missing-text border-missing-text/20';
@@ -97,13 +97,13 @@ export default function ChecklistPanel({
   };
 
   return (
-    <section className="bg-paper border border-border rounded-lg overflow-hidden">
-      <div className="px-5 py-3.5 border-b border-border bg-canvas/40 flex flex-wrap items-center justify-between gap-3">
+    <section className="bg-paper border border-border rounded-2xl shadow-card overflow-hidden">
+      <div className="px-5 py-3.5 border-b border-border bg-canvas/55 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
-          <span className="font-mono text-[11px] font-medium uppercase tracking-wider text-forest">
+          <span className="font-mono text-[11px] font-medium uppercase tracking-wider text-plum">
             Deliverables Checklist
           </span>
-          <span className="font-mono text-[11px] text-muted">
+          <span className="font-mono text-[11px] text-muted tabular-nums">
             {completedCount} / {checklist.length} done
           </span>
         </div>
@@ -113,7 +113,7 @@ export default function ChecklistPanel({
             <button
               type="button"
               onClick={handleRequestReset}
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md text-xs font-medium border bg-paper text-muted border-border hover:text-ink hover:border-ink/40 transition-colors focus:outline-none focus:ring-2 focus:ring-forest"
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium border bg-paper text-muted border-border hover:text-plum hover:border-iris/50 transition-colors focus:outline-none focus:ring-2 focus:ring-iris"
             >
               <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
               Reset
@@ -123,19 +123,19 @@ export default function ChecklistPanel({
           <button
             type="button"
             onClick={handleAddItem}
-            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md text-xs font-medium border bg-paper text-ink border-border hover:border-forest/60 transition-colors focus:outline-none focus:ring-2 focus:ring-forest"
+            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium border bg-paper text-plum border-border hover:border-iris/50 hover:bg-iris-soft/50 transition-colors focus:outline-none focus:ring-2 focus:ring-iris"
           >
-            <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+            <Plus className="w-3.5 h-3.5 text-iris" aria-hidden="true" />
             Add task
           </button>
 
           <button
             type="button"
             onClick={() => triggerCopy('checklist', formatChecklistMarkdown(checklist))}
-            className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-medium border transition-colors focus:outline-none focus:ring-2 focus:ring-forest ${
+            className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium border transition-colors focus:outline-none focus:ring-2 focus:ring-iris ${
               copiedTarget === 'checklist'
                 ? 'bg-confirmed-bg text-confirmed-text border-confirmed-text/30'
-                : 'bg-paper text-ink border-border hover:border-forest/60'
+                : 'bg-paper text-plum border-border hover:border-iris/60'
             }`}
           >
             {copiedTarget === 'checklist' ? (
@@ -165,21 +165,21 @@ export default function ChecklistPanel({
       {confirmingReset && (
         <div
           role="alert"
-          className="px-5 py-3 bg-unclear-bg/70 border-b border-unclear-text/25 flex flex-wrap items-center justify-between gap-3 text-xs text-ink"
+          className="px-5 py-3 bg-unclear-bg/70 border-b border-unclear-text/25 flex flex-wrap items-center justify-between gap-3 text-xs text-plum"
         >
           <span>Restore the original AI checklist? Your task edits and checkmarks will be reset.</span>
           <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={() => setConfirmingReset(false)}
-              className="px-2.5 py-1 rounded border border-border bg-paper text-ink hover:border-ink/40"
+              className="px-2.5 py-1 rounded-md border border-border bg-paper text-plum hover:border-iris/50"
             >
               Keep Edits
             </button>
             <button
               type="button"
               onClick={handleConfirmReset}
-              className="px-2.5 py-1 rounded border border-missing-text/40 bg-missing-bg text-missing-text font-medium hover:brightness-95"
+              className="px-2.5 py-1 rounded-md border border-missing-text/40 bg-missing-bg text-missing-text font-medium hover:brightness-95"
             >
               Restore Checklist
             </button>
@@ -193,7 +193,7 @@ export default function ChecklistPanel({
           <button
             type="button"
             onClick={handleAddItem}
-            className="inline-flex items-center gap-1 text-xs font-medium text-forest hover:text-forest/80"
+            className="inline-flex items-center gap-1 text-xs font-medium text-iris hover:text-iris-deep"
           >
             <Plus className="w-3.5 h-3.5" aria-hidden="true" />
             Add your first task
@@ -207,7 +207,7 @@ export default function ChecklistPanel({
             const isDowngraded = item.provenanceStatus === 'unverified_downgraded';
 
             return (
-              <li key={item.id} className="px-5 py-3.5 hover:bg-canvas/30 transition-colors">
+              <li key={item.id} className="px-5 py-3.5 hover:bg-canvas/35 transition-colors">
                 <div className="flex items-start gap-3">
                   <input
                     id={`chk-${item.id}`}
@@ -215,7 +215,7 @@ export default function ChecklistPanel({
                     checked={Boolean(item.completed)}
                     onChange={() => handleToggleCompleted(item.id)}
                     aria-label={`Mark "${item.task || 'task'}" complete`}
-                    className="mt-1 h-4 w-4 rounded border-border accent-forest shrink-0 cursor-pointer"
+                    className="mt-1 h-4 w-4 rounded border-border accent-iris shrink-0 cursor-pointer"
                   />
 
                   <div className="flex-1 min-w-0 space-y-2">
@@ -227,7 +227,7 @@ export default function ChecklistPanel({
                           onChange={(event) => handleTaskChange(item.id, event.target.value)}
                           placeholder="Describe the task..."
                           aria-label="Edit checklist task"
-                          className="w-full px-3 py-1.5 rounded-md border border-border bg-canvas/40 text-sm text-ink focus:outline-none focus:border-forest"
+                          className="w-full px-3 py-1.5 rounded-lg border border-border bg-canvas/45 text-sm text-plum focus:outline-none focus:border-iris focus:ring-2 focus:ring-iris/15"
                         />
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <label className="flex items-center gap-2 text-xs text-muted">
@@ -235,7 +235,7 @@ export default function ChecklistPanel({
                             <select
                               value={item.status}
                               onChange={(event) => handleStatusChange(item.id, event.target.value)}
-                              className="px-2 py-1 rounded border border-border bg-paper text-xs text-ink focus:outline-none focus:border-forest"
+                              className="px-2 py-1 rounded-md border border-border bg-paper text-xs text-plum focus:outline-none focus:border-iris"
                             >
                               <option value="needs_clarification">Needs clarification</option>
                               <option value="confirmed">Confirmed (user-reviewed)</option>
@@ -244,7 +244,7 @@ export default function ChecklistPanel({
                           <button
                             type="button"
                             onClick={() => setEditingId(null)}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-forest text-paper text-xs font-medium hover:bg-forest/90"
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-iris text-paper text-xs font-medium hover:bg-iris-deep"
                           >
                             <Check className="w-3 h-3" aria-hidden="true" />
                             Done
@@ -257,13 +257,13 @@ export default function ChecklistPanel({
                           <label
                             htmlFor={`chk-${item.id}`}
                             className={`text-sm leading-relaxed cursor-pointer transition-colors ${
-                              item.completed ? 'line-through text-muted' : 'text-ink'
+                              item.completed ? 'line-through text-muted' : 'text-plum'
                             }`}
                           >
                             {item.task || <span className="italic text-muted">Untitled task</span>}
                           </label>
                           <span
-                            className={`font-mono text-[10px] uppercase tracking-wider px-2 py-0.5 rounded border shrink-0 self-start ${getStatusBadgeClasses(
+                            className={`font-mono text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-md border shrink-0 self-start ${getStatusBadgeClasses(
                               item
                             )}`}
                           >
@@ -279,7 +279,7 @@ export default function ChecklistPanel({
                               <button
                                 type="button"
                                 onClick={() => onSelectEvidence(linkedConfirmedId)}
-                                className="font-mono text-[11px] text-confirmed-text underline underline-offset-2 hover:brightness-90 focus:outline-none focus:ring-2 focus:ring-forest rounded"
+                                className="font-mono text-[11px] text-confirmed-text underline underline-offset-2 hover:brightness-90 focus:outline-none focus:ring-2 focus:ring-iris rounded"
                               >
                                 View supporting quote
                               </button>
@@ -296,7 +296,7 @@ export default function ChecklistPanel({
                               type="button"
                               onClick={() => setEditingId(item.id)}
                               aria-label={`Edit task "${item.task}"`}
-                              className="p-1 rounded text-muted hover:text-ink hover:bg-canvas transition-colors focus:outline-none focus:ring-2 focus:ring-forest"
+                              className="p-1.5 rounded-md text-muted hover:text-plum hover:bg-canvas transition-colors focus:outline-none focus:ring-2 focus:ring-iris"
                             >
                               <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
                             </button>
@@ -304,7 +304,7 @@ export default function ChecklistPanel({
                               type="button"
                               onClick={() => handleDeleteItem(item.id)}
                               aria-label={`Delete task "${item.task}"`}
-                              className="p-1 rounded text-muted hover:text-missing-text hover:bg-missing-bg/60 transition-colors focus:outline-none focus:ring-2 focus:ring-forest"
+                              className="p-1.5 rounded-md text-muted hover:text-missing-text hover:bg-missing-bg/60 transition-colors focus:outline-none focus:ring-2 focus:ring-iris"
                             >
                               <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                             </button>

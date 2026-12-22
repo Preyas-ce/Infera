@@ -3,22 +3,43 @@
 @tailwind utilities;
 
 :root {
-  --color-canvas: #F7F5F0;
+  --color-plum: #211B35;
+  --color-iris: #6652D9;
+  --color-iris-deep: #4D3BB3;
+  --color-citrus: #D9ED79;
+  --color-coral: #FF786B;
+
+  --color-canvas: #F5F3FB;
   --color-paper: #FFFFFF;
-  --color-border: #E4E0D8;
-  --color-ink: #1A1918;
-  --color-muted: #5C5852;
-  --color-forest: #1B3B36;
-  --color-terracotta: #C95232;
-  --color-confirmed-bg: #E6F2EC;
-  --color-confirmed-text: #2D6A4F;
-  --color-unclear-bg: #FDF3E3;
-  --color-unclear-text: #9A5B13;
-  --color-missing-bg: #FBEAE8;
-  --color-missing-text: #A63429;
+  --color-border: #E6E1F0;
+  --color-ink: #211B35;
+  --color-muted: #625B73;
+
+  --color-confirmed-bg: #E3F4ED;
+  --color-confirmed-text: #1C705A;
+  --color-unclear-bg: #FFF1D9;
+  --color-unclear-text: #86520A;
+  --color-missing-bg: #FBE8EC;
+  --color-missing-text: #A33D50;
 }
 
 body {
   background-color: var(--color-canvas);
   color: var(--color-ink);
+}
+
+::selection {
+  background-color: rgba(102, 82, 217, 0.18);
+  color: #211B35;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

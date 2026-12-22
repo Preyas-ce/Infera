@@ -1,9 +1,22 @@
-import { ArrowRight, Loader2, ShieldAlert } from 'lucide-react';
+import { useState } from 'react';
+import {
+  ArrowRight,
+  ClipboardPaste,
+  Loader2,
+  ShieldAlert,
+  Trash2,
+} from 'lucide-react';
 
 const SAMPLE_PRESETS = [
   'Build a modern website quickly.',
   'We need a simple mobile app for our gym members by next month, nothing too fancy.',
   'Redesign our old dashboard so it looks fresh and loads faster.',
+];
+
+const MINI_STEPS = [
+  { num: '1', label: 'Paste request' },
+  { num: '2', label: 'Verify evidence & gaps' },
+  { num: '3', label: 'Edit & export brief' },
 ];
 
 export default function RequestInput({
@@ -13,8 +26,11 @@ export default function RequestInput({
   isLoading = false,
   error = null,
 }) {
+  const [pasteNotice, setPasteNotice] = useState(null);
   const trimmedLength = value.trim().length;
-  const canSubmit = trimmedLength >= 5 && value.length <= 5000 && !isLoading;
+  const tooShort = value.length > 0 && trimmedLength < 5;
+  const tooLong = value.length > 5000;
+  const canSubmit = trimmedLength >= 5 && !tooLong && !isLoading;
 
   const handleSubmit = (event) => {
     event.preventDefault();
@@ -23,44 +39,133 @@ export default function RequestInput({
     }
   };
 
+  const handlePaste = async () => {
+    setPasteNotice(null);
+    if (!navigator?.clipboard?.readText) {
+      setPasteNotice('Paste directly into the box using Ctrl+V or Cmd+V.');
+      return;
+    }
+    try {
+      const text = await navigator.clipboard.readText();
+      if (text) {
+        onChange(text);
+      } else {
+        setPasteNotice('Your clipboard is empty.');
+      }
+    } catch {
+      setPasteNotice('Clipboard access blocked. Paste directly using Ctrl+V or Cmd+V.');
+    }
+  };
+
+  const handleClear = () => {
+    setPasteNotice(null);
+    onChange('');
+  };
+
   return (
-    <section className="max-w-3xl mx-auto py-10 sm:py-16">
-      <div className="mb-8">
-        <p className="font-mono text-xs uppercase tracking-widest text-terracotta mb-3">
-          Project Brief Extractor
+    <section className="max-w-3xl mx-auto py-8 sm:py-14 space-y-8">
+      <div className="space-y-4">
+        <p className="inline-flex items-center gap-2 font-mono text-xs uppercase tracking-wider text-iris font-medium">
+          <span className="w-2 h-2 rounded-full bg-citrus border border-plum/20" aria-hidden="true" />
+          New Request Review
         </p>
-        <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight text-ink leading-[1.15]">
-          Turn a vague client message into a clear project brief.
+        <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight text-plum leading-[1.12]">
+          Paste a client request to clarify before you commit.
         </h1>
+        <p className="text-sm sm:text-base text-muted leading-relaxed">
+          Infera preserves the exact wording, separates verified facts from vague language, and
+          prepares an editable project brief and client questions.
+        </p>
+
+        {/* Compact 3-step strip */}
+        <ol className="flex flex-wrap items-center gap-x-5 gap-y-2 pt-1 text-xs text-muted">
+          {MINI_STEPS.map((step) => (
+            <li key={step.num} className="inline-flex items-center gap-2">
+              <span className="w-5 h-5 rounded-full bg-iris-soft text-iris-deep font-mono text-[11px] font-medium flex items-center justify-center">
+                {step.num}
+              </span>
+              <span>{step.label}</span>
+            </li>
+          ))}
+        </ol>
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-5">
-        <div className="bg-paper border border-border rounded-lg overflow-hidden focus-within:border-forest transition-colors">
-          <div className="flex items-center justify-between px-4 py-2.5 border-b border-border bg-canvas/50">
+        <div className="bg-paper border border-border rounded-2xl shadow-card overflow-hidden focus-within:border-iris focus-within:ring-2 focus-within:ring-iris/15 transition-all">
+          <div className="flex flex-wrap items-center justify-between gap-2 px-4 sm:px-5 py-2.5 border-b border-border bg-canvas/60">
             <label
               htmlFor="client-request-input"
-              className="font-mono text-[11px] uppercase tracking-wider text-muted"
+              className="font-mono text-[11px] uppercase tracking-wider text-plum font-medium"
             >
               Raw Client Request
             </label>
-            <span
-              className={`font-mono text-[11px] ${
-                value.length > 5000 ? 'text-missing-text' : 'text-muted'
-              }`}
-            >
-              {value.length} / 5000
-            </span>
+
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                disabled={isLoading}
+                onClick={handlePaste}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium text-plum bg-paper border border-border hover:border-iris/50 hover:bg-iris-soft/50 transition-colors disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-iris"
+              >
+                <ClipboardPaste className="w-3.5 h-3.5 text-iris" aria-hidden="true" />
+                Paste
+              </button>
+
+              {value.length > 0 && (
+                <button
+                  type="button"
+                  disabled={isLoading}
+                  onClick={handleClear}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium text-muted bg-paper border border-border hover:text-missing-text hover:border-missing-text/40 transition-colors disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-iris"
+                >
+                  <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                  Clear
+                </button>
+              )}
+
+              <span
+                className={`font-mono text-[11px] tabular-nums ${
+                  tooLong ? 'text-missing-text font-medium' : 'text-muted'
+                }`}
+              >
+                {value.length} / 5000
+              </span>
+            </div>
           </div>
+
           <textarea
             id="client-request-input"
-            rows={7}
+            rows={8}
             value={value}
-            onChange={(event) => onChange(event.target.value)}
+            onChange={(event) => {
+              if (pasteNotice) setPasteNotice(null);
+              onChange(event.target.value);
+            }}
             disabled={isLoading}
             placeholder="Paste an email, Slack message, or discovery note from your client..."
-            className="w-full p-5 bg-paper text-ink text-base leading-relaxed placeholder:text-muted/60 focus:outline-none resize-y min-h-[180px] disabled:opacity-60"
+            aria-describedby="request-length-hint"
+            className="w-full p-5 bg-paper text-plum text-base leading-relaxed placeholder:text-muted/80 focus:outline-none resize-y min-h-[200px] disabled:opacity-60"
           />
+
+          <div
+            id="request-length-hint"
+            className="px-5 py-2.5 border-t border-border/70 bg-canvas/35 flex flex-wrap items-center justify-between gap-2 text-xs"
+          >
+            <span className={tooShort || tooLong ? 'text-missing-text font-medium' : 'text-muted'}>
+              {tooLong
+                ? 'Please shorten the request to 5,000 characters or fewer.'
+                : tooShort
+                ? 'Enter at least 5 meaningful characters to analyse.'
+                : 'Minimum 5 characters · maximum 5,000 characters. Original whitespace is preserved.'}
+            </span>
+          </div>
         </div>
+
+        {pasteNotice && (
+          <p role="status" className="text-xs text-muted px-1">
+            {pasteNotice}
+          </p>
+        )}
 
         <div className="space-y-2.5">
           <p className="font-mono text-[11px] uppercase tracking-wider text-muted">
@@ -73,7 +178,7 @@ export default function RequestInput({
                 type="button"
                 disabled={isLoading}
                 onClick={() => onChange(preset)}
-                className="text-left text-xs sm:text-[13px] leading-snug text-ink bg-paper border border-border rounded-md px-3 py-2 hover:border-forest/50 hover:bg-canvas transition-colors disabled:opacity-50"
+                className="text-left text-xs sm:text-[13px] leading-snug text-plum bg-paper border border-border rounded-lg px-3.5 py-2 hover:border-iris/50 hover:bg-iris-soft/50 transition-colors disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-iris"
               >
                 &ldquo;{preset}&rdquo;
               </button>
@@ -84,22 +189,22 @@ export default function RequestInput({
         {error && (
           <div
             role="alert"
-            className="bg-missing-bg border border-missing-text/25 text-missing-text rounded-md px-4 py-3 text-sm leading-relaxed"
+            className="bg-missing-bg border border-missing-text/25 text-missing-text rounded-xl px-4 py-3 text-sm leading-relaxed"
           >
             {error}
           </div>
         )}
 
-        <div className="pt-2 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-t border-border">
+        <div className="pt-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-t border-border">
           <p className="flex items-start gap-2 text-xs text-muted leading-relaxed">
-            <ShieldAlert className="w-3.5 h-3.5 text-terracotta shrink-0 mt-0.5" aria-hidden="true" />
-            <span>Do not paste confidential client passwords or sensitive personal data.</span>
+            <ShieldAlert className="w-4 h-4 text-coral shrink-0 mt-0.5" aria-hidden="true" />
+            <span>Do not paste client passwords, API keys, or sensitive personal data.</span>
           </p>
 
           <button
             type="submit"
             disabled={!canSubmit}
-            className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-md bg-forest text-paper text-sm font-medium tracking-tight hover:bg-forest/90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed shrink-0"
+            className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-lg bg-iris text-paper text-sm font-medium hover:bg-iris-deep transition-colors shadow-card disabled:opacity-50 disabled:cursor-not-allowed shrink-0 focus:outline-none focus:ring-2 focus:ring-iris focus:ring-offset-2"
           >
             {isLoading ? (
               <>

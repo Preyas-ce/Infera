@@ -24,7 +24,6 @@ export default function OriginalRequestCard({
   const spanRefs = useRef(new Map());
   const pulseTimerRef = useRef(null);
 
-  // Switch filter to 'all' if the user selects an evidence item hidden by the current filter
   useEffect(() => {
     if (!activeEvidenceId) return;
     if (activeEvidenceId.startsWith('confirmed-') && filter === 'unclear') {
@@ -44,7 +43,6 @@ export default function OriginalRequestCard({
     [requestText, confirmed, unclear, filter, activeEvidenceId]
   );
 
-  // Count distinct verified highlight records
   const counts = useMemo(() => {
     const confirmedCount = confirmed.filter((item) =>
       isValidVerifiedSpan(item?.evidenceSpan, requestText.length)
@@ -59,7 +57,6 @@ export default function OriginalRequestCard({
     };
   }, [confirmed, unclear, requestText.length]);
 
-  // All spans covering the currently active evidence ID (for the inline detail panel)
   const activeDetails = useMemo(() => {
     if (!activeEvidenceId) return [];
     const matching = [];
@@ -73,7 +70,6 @@ export default function OriginalRequestCard({
     }
     if (matching.length > 0) return matching;
 
-    // Fallback: if an active span overlaps with another, show any verified record matching ID
     const confirmedMatch = confirmed.find((c) => c.id === activeEvidenceId);
     if (confirmedMatch) {
       return [
@@ -110,7 +106,6 @@ export default function OriginalRequestCard({
     return [];
   }, [activeEvidenceId, segments, confirmed, unclear, requestText.length]);
 
-  // Scroll to and temporarily emphasize the source span when triggered from ClassificationPanel
   useEffect(() => {
     if (!activeEvidenceId || highlightNonce === 0) return;
 
@@ -143,12 +138,10 @@ export default function OriginalRequestCard({
     }
   };
 
-  // Clear stale refs before each render pass of segments
   spanRefs.current.clear();
 
   const handleSegmentClick = (segment) => {
     if (!onSelectEvidence || !segment.spans?.length) return;
-    // If multiple spans overlap on this segment, cycle through them on repeated clicks
     const currentIndex = segment.spans.findIndex((s) => s.id === activeEvidenceId);
     const nextSpan =
       currentIndex >= 0
@@ -158,17 +151,17 @@ export default function OriginalRequestCard({
   };
 
   return (
-    <article className="bg-paper border border-border rounded-lg overflow-hidden">
-      <div className="px-5 py-3.5 border-b border-border flex flex-wrap items-center justify-between gap-2 bg-canvas/40">
-        <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-medium uppercase tracking-wider text-forest bg-canvas border border-border px-2 py-0.5 rounded">
-          <Lock className="w-3 h-3 text-terracotta" aria-hidden="true" />
+    <article className="bg-paper border border-border rounded-2xl shadow-card overflow-hidden">
+      <div className="px-5 py-3.5 border-b border-border flex flex-wrap items-center justify-between gap-2 bg-canvas/55">
+        <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-medium uppercase tracking-wider text-plum bg-paper border border-border px-2.5 py-0.5 rounded-md">
+          <Lock className="w-3 h-3 text-iris" aria-hidden="true" />
           Request Preserved
         </span>
 
         <div
           role="group"
           aria-label="Filter highlighted source evidence"
-          className="inline-flex items-center gap-1 bg-canvas border border-border rounded-md p-0.5"
+          className="inline-flex items-center gap-1 bg-canvas border border-border rounded-lg p-0.5"
         >
           {FILTER_OPTIONS.map((option) => {
             const isActive = filter === option.id;
@@ -178,10 +171,10 @@ export default function OriginalRequestCard({
                 type="button"
                 aria-pressed={isActive}
                 onClick={() => setFilter(option.id)}
-                className={`px-2 py-0.5 rounded font-mono text-[11px] transition-colors focus:outline-none focus:ring-2 focus:ring-forest/50 ${
+                className={`px-2.5 py-0.5 rounded-md font-mono text-[11px] transition-colors focus:outline-none focus:ring-2 focus:ring-iris ${
                   isActive
-                    ? 'bg-paper text-ink font-medium shadow-sm'
-                    : 'text-muted hover:text-ink'
+                    ? 'bg-paper text-plum font-medium shadow-sm'
+                    : 'text-muted hover:text-plum'
                 }`}
               >
                 {option.label} ({counts[option.id]})
@@ -192,7 +185,7 @@ export default function OriginalRequestCard({
       </div>
 
       <div className="p-5 sm:p-6">
-        <p className="text-base leading-[1.85] text-ink whitespace-pre-wrap break-words">
+        <p className="text-base leading-[1.85] text-plum whitespace-pre-wrap break-words">
           {segments.map((segment, index) => {
             if (segment.type === 'text') {
               return <span key={`${segment.start}-${segment.end}-${index}`}>{segment.content}</span>;
@@ -215,10 +208,10 @@ export default function OriginalRequestCard({
               : '';
 
             const activeClasses = isActive
-              ? 'ring-2 ring-forest ring-offset-1 ring-offset-paper'
+              ? 'ring-2 ring-iris ring-offset-1 ring-offset-paper'
               : 'hover:brightness-95';
 
-            const pulseClasses = isPulsing ? 'outline outline-2 outline-terracotta' : '';
+            const pulseClasses = isPulsing ? 'outline outline-2 outline-coral' : '';
 
             return (
               <button
@@ -228,7 +221,7 @@ export default function OriginalRequestCard({
                 aria-pressed={isActive}
                 aria-label={`${isUnclearPrimary ? 'Unclear term' : 'Confirmed quote'}: ${primaryLabel}${overlapLabel}. Activate to inspect details.`}
                 onClick={() => handleSegmentClick(segment)}
-                className={`inline font-inherit font-medium text-left px-0.5 py-0 rounded-sm cursor-pointer transition-all focus:outline-none focus:ring-2 focus:ring-forest ${colorClasses} ${overlapBorderClass} ${activeClasses} ${pulseClasses}`}
+                className={`inline font-inherit font-medium text-left px-0.5 py-0 rounded-sm cursor-pointer transition-all focus:outline-none focus:ring-2 focus:ring-iris ${colorClasses} ${overlapBorderClass} ${activeClasses} ${pulseClasses}`}
               >
                 {segment.content}
               </button>
@@ -236,12 +229,11 @@ export default function OriginalRequestCard({
           })}
         </p>
 
-        {/* Accessible inline detail panel for click/tap/keyboard selection (no hover-only tooltips) */}
         {activeDetails.length > 0 && (
           <div
             role="region"
             aria-label="Selected source evidence details"
-            className="mt-5 p-4 rounded-md border border-border bg-canvas/70 space-y-2"
+            className="mt-5 p-4 rounded-xl border border-iris/25 bg-iris-soft/50 space-y-2"
           >
             {activeDetails.map((detail) => {
               const isUnclear = detail.kind === 'unclear';
@@ -267,7 +259,7 @@ export default function OriginalRequestCard({
                       >
                         {isUnclear ? 'Unclear term' : 'Confirmed quote'}
                       </span>
-                      <span className="text-xs font-semibold text-ink">{detail.label}</span>
+                      <span className="text-xs font-semibold text-plum">{detail.label}</span>
                     </div>
 
                     {onSelectEvidence && (
@@ -275,14 +267,14 @@ export default function OriginalRequestCard({
                         type="button"
                         onClick={() => onSelectEvidence(null)}
                         aria-label="Close evidence details"
-                        className="p-1 rounded text-muted hover:text-ink hover:bg-paper transition-colors focus:outline-none focus:ring-2 focus:ring-forest"
+                        className="p-1 rounded-md text-muted hover:text-plum hover:bg-paper transition-colors focus:outline-none focus:ring-2 focus:ring-iris"
                       >
                         <X className="w-3.5 h-3.5" aria-hidden="true" />
                       </button>
                     )}
                   </div>
 
-                  <p className="text-xs sm:text-[13px] text-ink/90 leading-relaxed">
+                  <p className="text-xs sm:text-[13px] text-plum/90 leading-relaxed">
                     {detail.reason}
                   </p>
 

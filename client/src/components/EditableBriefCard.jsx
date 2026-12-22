@@ -27,14 +27,14 @@ function formatUnverifiedReason(reason) {
 function DeliverableBadge({ item, onSelectEvidence }) {
   if (item.sourceType === 'user_added') {
     return (
-      <span className="font-mono text-[10px] uppercase tracking-wider text-forest bg-canvas border border-border rounded px-2 py-0.5 shrink-0">
+      <span className="font-mono text-[10px] uppercase tracking-wider text-iris-deep bg-iris-soft border border-iris/20 rounded-md px-2 py-0.5 shrink-0">
         User-added · unverified
       </span>
     );
   }
   if (item.sourceType === 'user_edited') {
     return (
-      <span className="font-mono text-[10px] uppercase tracking-wider text-unclear-text bg-unclear-bg border border-unclear-text/20 rounded px-2 py-0.5 shrink-0">
+      <span className="font-mono text-[10px] uppercase tracking-wider text-unclear-text bg-unclear-bg border border-unclear-text/20 rounded-md px-2 py-0.5 shrink-0">
         User-edited · review quote
       </span>
     );
@@ -45,14 +45,14 @@ function DeliverableBadge({ item, onSelectEvidence }) {
       <button
         type="button"
         onClick={() => linkedId && onSelectEvidence?.(linkedId)}
-        className="font-mono text-[10px] uppercase tracking-wider text-confirmed-text bg-confirmed-bg border border-confirmed-text/20 rounded px-2 py-0.5 hover:brightness-95 transition-all focus:outline-none focus:ring-2 focus:ring-forest shrink-0"
+        className="font-mono text-[10px] uppercase tracking-wider text-confirmed-text bg-confirmed-bg border border-confirmed-text/20 rounded-md px-2 py-0.5 hover:brightness-95 transition-all focus:outline-none focus:ring-2 focus:ring-iris shrink-0"
       >
         Evidence-backed
       </button>
     );
   }
   return (
-    <span className="font-mono text-[10px] uppercase tracking-wider text-muted bg-canvas border border-border rounded px-2 py-0.5 shrink-0">
+    <span className="font-mono text-[10px] uppercase tracking-wider text-muted bg-canvas border border-border rounded-md px-2 py-0.5 shrink-0">
       Unverified
     </span>
   );
@@ -182,14 +182,14 @@ export default function EditableBriefCard({
   };
 
   return (
-    <section className="bg-paper border border-border rounded-lg overflow-hidden">
-      <div className="px-5 py-3.5 border-b border-border bg-canvas/40 flex flex-wrap items-center justify-between gap-3">
+    <section className="bg-paper border border-border rounded-2xl shadow-card overflow-hidden">
+      <div className="px-5 py-3.5 border-b border-border bg-canvas/55 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="font-mono text-[11px] font-medium uppercase tracking-wider text-forest">
+          <span className="font-mono text-[11px] font-medium uppercase tracking-wider text-plum">
             Project Brief
           </span>
           {dirty && !isEditing && (
-            <span className="font-mono text-[10px] uppercase tracking-wider px-2 py-0.5 rounded bg-unclear-bg text-unclear-text">
+            <span className="font-mono text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-md bg-unclear-bg text-unclear-text">
               Edited
             </span>
           )}
@@ -201,7 +201,7 @@ export default function EditableBriefCard({
               <button
                 type="button"
                 onClick={handleCancel}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium border bg-paper text-ink border-border hover:border-ink/40 transition-colors focus:outline-none focus:ring-2 focus:ring-forest"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border bg-paper text-plum border-border hover:border-iris/50 transition-colors focus:outline-none focus:ring-2 focus:ring-iris"
               >
                 <X className="w-3.5 h-3.5" aria-hidden="true" />
                 Cancel
@@ -209,7 +209,7 @@ export default function EditableBriefCard({
               <button
                 type="button"
                 onClick={handleSave}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium border bg-forest text-paper border-forest hover:bg-forest/90 transition-colors focus:outline-none focus:ring-2 focus:ring-forest"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border bg-iris text-paper border-iris hover:bg-iris-deep transition-colors focus:outline-none focus:ring-2 focus:ring-iris"
               >
                 <Check className="w-3.5 h-3.5" aria-hidden="true" />
                 Save Changes
@@ -221,7 +221,7 @@ export default function EditableBriefCard({
                 <button
                   type="button"
                   onClick={handleRequestReset}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium border bg-paper text-muted border-border hover:text-ink hover:border-ink/40 transition-colors focus:outline-none focus:ring-2 focus:ring-forest"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border bg-paper text-muted border-border hover:text-plum hover:border-iris/50 transition-colors focus:outline-none focus:ring-2 focus:ring-iris"
                 >
                   <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
                   Reset to AI Draft
@@ -231,19 +231,19 @@ export default function EditableBriefCard({
               <button
                 type="button"
                 onClick={enterEditMode}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium border bg-paper text-ink border-border hover:border-ink/40 transition-colors focus:outline-none focus:ring-2 focus:ring-forest"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border bg-paper text-plum border-border hover:border-iris/50 hover:bg-iris-soft/50 transition-colors focus:outline-none focus:ring-2 focus:ring-iris"
               >
-                <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
+                <Pencil className="w-3.5 h-3.5 text-iris" aria-hidden="true" />
                 Edit
               </button>
 
               <button
                 type="button"
                 onClick={() => triggerCopy('brief', formatBriefMarkdown(brief))}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium border transition-colors focus:outline-none focus:ring-2 focus:ring-forest ${
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors focus:outline-none focus:ring-2 focus:ring-iris ${
                   copiedTarget === 'brief'
                     ? 'bg-confirmed-bg text-confirmed-text border-confirmed-text/30'
-                    : 'bg-paper text-ink border-border hover:border-forest/60'
+                    : 'bg-paper text-plum border-border hover:border-iris/60'
                 }`}
               >
                 {copiedTarget === 'brief' ? (
@@ -275,21 +275,21 @@ export default function EditableBriefCard({
       {confirmingReset && (
         <div
           role="alert"
-          className="px-5 py-3 bg-unclear-bg/70 border-b border-unclear-text/25 flex flex-wrap items-center justify-between gap-3 text-xs text-ink"
+          className="px-5 py-3 bg-unclear-bg/70 border-b border-unclear-text/25 flex flex-wrap items-center justify-between gap-3 text-xs text-plum"
         >
           <span>Restore the original AI-generated brief? Your current brief edits will be replaced.</span>
           <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={() => setConfirmingReset(false)}
-              className="px-2.5 py-1 rounded border border-border bg-paper text-ink hover:border-ink/40"
+              className="px-2.5 py-1 rounded-md border border-border bg-paper text-plum hover:border-iris/50"
             >
               Keep Edits
             </button>
             <button
               type="button"
               onClick={handleConfirmReset}
-              className="px-2.5 py-1 rounded border border-missing-text/40 bg-missing-bg text-missing-text font-medium hover:brightness-95"
+              className="px-2.5 py-1 rounded-md border border-missing-text/40 bg-missing-bg text-missing-text font-medium hover:brightness-95"
             >
               Restore AI Draft
             </button>
@@ -297,11 +297,11 @@ export default function EditableBriefCard({
         </div>
       )}
 
-      <div className="p-6 space-y-6">
+      <div className="p-5 sm:p-7 space-y-7">
         {hasNoVerifiedConfirmed && (
           <div
             role="alert"
-            className="rounded-md border border-unclear-text/30 bg-unclear-bg/70 px-4 py-3 text-xs sm:text-sm text-unclear-text leading-relaxed"
+            className="rounded-xl border border-unclear-text/30 bg-unclear-bg/70 px-4 py-3 text-xs sm:text-sm text-unclear-text leading-relaxed"
           >
             <strong>Requirements still need clarification.</strong> No confirmed requirements were
             verified against exact quotes in the original request. Do not treat unverified items as
@@ -312,7 +312,7 @@ export default function EditableBriefCard({
         {hasPartialUnverified && (
           <div
             role="status"
-            className="rounded-md border border-unclear-text/25 bg-unclear-bg/50 px-4 py-3 text-xs text-unclear-text leading-relaxed"
+            className="rounded-xl border border-unclear-text/25 bg-unclear-bg/50 px-4 py-3 text-xs text-unclear-text leading-relaxed"
           >
             {meta.unverifiedConfirmedCount} proposed confirmed{' '}
             {meta.unverifiedConfirmedCount === 1 ? 'item could' : 'items could'} not be verified
@@ -321,7 +321,7 @@ export default function EditableBriefCard({
         )}
 
         {/* Project Overview */}
-        <div className="space-y-2">
+        <div className="space-y-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <label
               htmlFor="brief-overview-input"
@@ -331,7 +331,7 @@ export default function EditableBriefCard({
             </label>
             {!isEditing && (
               <span
-                className={`font-mono text-[10px] uppercase tracking-wider px-2 py-0.5 rounded ${
+                className={`font-mono text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-md ${
                   currentBrief?.overviewEdited
                     ? 'bg-unclear-bg text-unclear-text'
                     : overviewStatus === 'ai_draft_from_verified_quotes'
@@ -356,18 +356,18 @@ export default function EditableBriefCard({
               value={overview}
               onChange={(event) => updateDraftField('overview', event.target.value)}
               placeholder="Summarize confirmed project details..."
-              className="w-full p-3 rounded-md border border-border bg-canvas/40 text-sm text-ink leading-relaxed focus:outline-none focus:border-forest resize-y"
+              className="w-full p-3.5 rounded-xl border border-border bg-canvas/45 text-sm text-plum leading-relaxed focus:outline-none focus:border-iris focus:ring-2 focus:ring-iris/15 resize-y"
             />
           ) : (
             <div className="space-y-2">
-              <p className="text-sm sm:text-[15px] text-ink leading-relaxed whitespace-pre-wrap">
+              <p className="text-[15px] text-plum leading-relaxed whitespace-pre-wrap">
                 {overview || 'To be confirmed.'}
               </p>
               {overviewNote && !currentBrief?.overviewEdited && (
                 <p className="text-xs text-muted leading-relaxed">{overviewNote}</p>
               )}
               {overviewDraft && (
-                <div className="rounded-md border border-border bg-canvas/70 px-3.5 py-2.5 space-y-1">
+                <div className="rounded-xl border border-border bg-canvas/70 px-3.5 py-2.5 space-y-1">
                   <p className="font-mono text-[10px] uppercase tracking-wider text-muted">
                     Withheld AI overview draft (unverified)
                   </p>
@@ -381,7 +381,7 @@ export default function EditableBriefCard({
         </div>
 
         {/* Confirmed Deliverables */}
-        <div className="space-y-2.5 pt-5 border-t border-border">
+        <div className="space-y-3 pt-6 border-t border-border">
           <div className="flex items-center justify-between gap-2">
             <h2 className="font-mono text-[11px] uppercase tracking-wider text-muted">
               Confirmed Deliverables
@@ -390,7 +390,7 @@ export default function EditableBriefCard({
               <button
                 type="button"
                 onClick={handleAddDeliverable}
-                className="inline-flex items-center gap-1 text-xs font-medium text-forest hover:text-forest/80 focus:outline-none focus:ring-2 focus:ring-forest rounded px-1.5 py-0.5"
+                className="inline-flex items-center gap-1 text-xs font-medium text-iris hover:text-iris-deep focus:outline-none focus:ring-2 focus:ring-iris rounded-md px-2 py-0.5"
               >
                 <Plus className="w-3.5 h-3.5" aria-hidden="true" />
                 Add deliverable
@@ -399,14 +399,14 @@ export default function EditableBriefCard({
           </div>
 
           {isEditing ? (
-            <div className="space-y-2.5">
+            <div className="space-y-3">
               {deliverableItems.length === 0 ? (
                 <p className="text-xs text-muted italic">
                   No deliverables listed. Click &ldquo;Add deliverable&rdquo; to include one.
                 </p>
               ) : (
                 deliverableItems.map((item, index) => (
-                  <div key={item.id} className="space-y-1">
+                  <div key={item.id} className="space-y-1.5">
                     <div className="flex items-center gap-2">
                       <input
                         type="text"
@@ -414,13 +414,13 @@ export default function EditableBriefCard({
                         value={item.text}
                         onChange={(event) => handleDeliverableChange(item.id, event.target.value)}
                         placeholder="Deliverable description..."
-                        className="flex-1 px-3 py-2 rounded-md border border-border bg-canvas/40 text-sm text-ink focus:outline-none focus:border-forest"
+                        className="flex-1 px-3.5 py-2 rounded-xl border border-border bg-canvas/45 text-sm text-plum focus:outline-none focus:border-iris focus:ring-2 focus:ring-iris/15"
                       />
                       <button
                         type="button"
                         onClick={() => handleRemoveDeliverable(item.id)}
                         aria-label={`Remove deliverable ${index + 1}`}
-                        className="p-2 rounded-md border border-border text-muted hover:text-missing-text hover:border-missing-text/40 transition-colors focus:outline-none focus:ring-2 focus:ring-forest"
+                        className="p-2 rounded-lg border border-border text-muted hover:text-missing-text hover:border-missing-text/40 transition-colors focus:outline-none focus:ring-2 focus:ring-iris"
                       >
                         <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                       </button>
@@ -440,11 +440,11 @@ export default function EditableBriefCard({
           ) : deliverableItems.length === 0 ? (
             <p className="text-sm text-muted">To be confirmed.</p>
           ) : (
-            <ul className="space-y-2.5">
+            <ul className="space-y-3">
               {deliverableItems.map((item) => (
                 <li
                   key={item.id}
-                  className="flex items-start gap-2.5 text-sm text-ink leading-relaxed"
+                  className="flex items-start gap-2.5 text-sm text-plum leading-relaxed"
                 >
                   <span
                     className={`w-1.5 h-1.5 rounded-full mt-2 shrink-0 ${
@@ -452,7 +452,7 @@ export default function EditableBriefCard({
                         ? 'bg-confirmed-text'
                         : item.sourceType === 'user_edited'
                         ? 'bg-unclear-text'
-                        : 'bg-forest'
+                        : 'bg-iris'
                     }`}
                     aria-hidden="true"
                   />
@@ -478,14 +478,14 @@ export default function EditableBriefCard({
           )}
 
           {(unverifiedDeliverableItems.length > 0 || unverifiedSuggestions.length > 0) && (
-            <div className="mt-4 rounded-md border border-border bg-canvas/70 px-3.5 py-3 space-y-2">
+            <div className="mt-4 rounded-xl border border-border bg-canvas/70 px-4 py-3 space-y-2">
               <p className="font-mono text-[10px] uppercase tracking-wider text-unclear-text">
                 Unverified suggestions — human review required (excluded from confirmed brief)
               </p>
               <ul className="space-y-2">
                 {unverifiedDeliverableItems.length > 0
                   ? unverifiedDeliverableItems.map((entry) => (
-                      <li key={entry.id} className="text-xs text-ink/90 space-y-0.5">
+                      <li key={entry.id} className="text-xs text-plum/90 space-y-0.5">
                         <p className="font-medium">{entry.text}</p>
                         <p className="text-muted">
                           {formatUnverifiedReason(entry.unverifiedReason)}
@@ -504,7 +504,7 @@ export default function EditableBriefCard({
         </div>
 
         {/* Unresolved Fields */}
-        <div className="space-y-2 pt-5 border-t border-border">
+        <div className="space-y-2.5 pt-6 border-t border-border">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <label
               htmlFor="brief-unresolved-input"
@@ -514,11 +514,11 @@ export default function EditableBriefCard({
             </label>
             <div className="flex items-center gap-1.5">
               {!isEditing && currentBrief?.unresolvedNoteEdited && (
-                <span className="font-mono text-[10px] uppercase tracking-wider px-2 py-0.5 rounded bg-canvas border border-border text-muted">
+                <span className="font-mono text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-md bg-canvas border border-border text-muted">
                   User-edited
                 </span>
               )}
-              <span className="font-mono text-[10px] uppercase tracking-wider px-2 py-0.5 rounded bg-unclear-bg text-unclear-text">
+              <span className="font-mono text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-md bg-unclear-bg text-unclear-text">
                 To be confirmed
               </span>
             </div>
@@ -530,10 +530,10 @@ export default function EditableBriefCard({
               value={unresolvedNote}
               onChange={(event) => updateDraftField('unresolvedNote', event.target.value)}
               placeholder="Note unresolved scope, timeline, or requirements..."
-              className="w-full p-3 rounded-md border border-border bg-unclear-bg/30 text-sm text-ink leading-relaxed focus:outline-none focus:border-unclear-text resize-y"
+              className="w-full p-3.5 rounded-xl border border-border bg-unclear-bg/35 text-sm text-plum leading-relaxed focus:outline-none focus:border-unclear-text resize-y"
             />
           ) : (
-            <p className="text-sm text-ink/90 leading-relaxed bg-unclear-bg/50 border border-unclear-text/15 rounded-md px-3.5 py-2.5 whitespace-pre-wrap">
+            <p className="text-sm text-plum/90 leading-relaxed bg-unclear-bg/50 border border-unclear-text/20 rounded-xl px-4 py-3 whitespace-pre-wrap">
               {unresolvedNote || 'To be confirmed.'}
             </p>
           )}

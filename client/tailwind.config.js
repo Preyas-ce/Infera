@@ -4,29 +4,44 @@ export default {
   theme: {
     extend: {
       colors: {
-        canvas: '#F7F5F0',
+        // Neutrals (Violet Clarity)
+        canvas: '#F5F3FB',
         paper: '#FFFFFF',
-        border: '#E4E0D8',
-        ink: '#1A1918',
-        muted: '#5C5852',
-        forest: '#1B3B36',
-        terracotta: '#C95232',
+        border: '#E6E1F0',
+        ink: '#211B35',
+        muted: '#625B73',
+
+        // Primary brand
+        plum: '#211B35',
+        iris: {
+          DEFAULT: '#6652D9',
+          deep: '#4D3BB3',
+          soft: '#EFEBFD',
+        },
+        citrus: '#D9ED79',
+        coral: '#FF786B',
+
+        // Semantic classification (separate from brand)
         confirmed: {
-          bg: '#E6F2EC',
-          text: '#2D6A4F',
+          bg: '#E3F4ED',
+          text: '#1C705A',
         },
         unclear: {
-          bg: '#FDF3E3',
-          text: '#9A5B13',
+          bg: '#FFF1D9',
+          text: '#86520A',
         },
         missing: {
-          bg: '#FBEAE8',
-          text: '#A63429',
+          bg: '#FBE8EC',
+          text: '#A33D50',
         },
       },
       fontFamily: {
         sans: ['"Plus Jakarta Sans"', 'system-ui', '-apple-system', 'sans-serif'],
         mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+      },
+      boxShadow: {
+        card: '0 1px 2px rgba(33, 27, 53, 0.04), 0 8px 24px -16px rgba(33, 27, 53, 0.08)',
+        elevated: '0 12px 36px -18px rgba(33, 27, 53, 0.16)',
       },
     },
   },

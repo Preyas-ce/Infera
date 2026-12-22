@@ -11,7 +11,7 @@ function SectionCard({
 }) {
   return (
     <section
-      className={`bg-paper border border-border rounded-lg overflow-hidden border-l-[3px] ${accentBorder}`}
+      className={`bg-paper border border-border rounded-2xl shadow-card overflow-hidden border-l-[3px] ${accentBorder}`}
     >
       <div
         className={`px-5 py-3 border-b border-border flex items-center justify-between gap-3 ${headerBg}`}
@@ -22,7 +22,7 @@ function SectionCard({
           <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
           <span>{label}</span>
         </div>
-        <span className={`font-mono text-xs font-medium ${accentText}`}>
+        <span className={`font-mono text-xs font-medium tabular-nums ${accentText}`}>
           {String(count).padStart(2, '0')}
         </span>
       </div>
@@ -34,7 +34,7 @@ function SectionCard({
 function VerificationBadge({ span, label = 'Quote verified', unverifiedLabel = 'Unverified quote' }) {
   if (span?.verified) {
     return (
-      <span className="font-mono text-[11px] text-confirmed-text bg-confirmed-bg border border-confirmed-text/20 rounded px-2 py-0.5">
+      <span className="font-mono text-[11px] text-confirmed-text bg-confirmed-bg border border-confirmed-text/20 rounded-md px-2 py-0.5">
         {label}
       </span>
     );
@@ -48,7 +48,7 @@ function VerificationBadge({ span, label = 'Quote verified', unverifiedLabel = '
       : 'Position unverified';
 
   return (
-    <span className="font-mono text-[11px] text-missing-text bg-missing-bg border border-missing-text/20 rounded px-2 py-0.5">
+    <span className="font-mono text-[11px] text-missing-text bg-missing-bg border border-missing-text/20 rounded-md px-2 py-0.5">
       {unverifiedLabel}: {reason}
     </span>
   );
@@ -75,8 +75,8 @@ export default function ClassificationPanel({
         accentBorder="border-l-confirmed-text"
       >
         {confirmed.length === 0 ? (
-          <div className="px-5 py-5 space-y-2">
-            <p className="text-sm font-medium text-ink leading-relaxed">
+          <div className="px-5 py-5 space-y-1.5">
+            <p className="text-sm font-medium text-plum leading-relaxed">
               No confirmed requirements yet.
             </p>
             <p className="text-xs text-muted leading-relaxed">
@@ -88,7 +88,7 @@ export default function ClassificationPanel({
             {verifiedConfirmedCount === 0 && (
               <div
                 role="alert"
-                className="px-5 py-3 bg-unclear-bg/60 border-b border-unclear-text/20 flex items-start gap-2 text-xs text-unclear-text leading-relaxed"
+                className="px-5 py-3 bg-unclear-bg/65 border-b border-unclear-text/20 flex items-start gap-2 text-xs text-unclear-text leading-relaxed"
               >
                 <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
                 <span>
@@ -106,22 +106,22 @@ export default function ClassificationPanel({
                 <div
                   key={id}
                   className={`transition-colors ${
-                    isSelected ? 'bg-confirmed-bg/35' : 'bg-paper'
+                    isSelected ? 'bg-iris-soft/60' : 'bg-paper'
                   }`}
                 >
                   <button
                     type="button"
                     aria-pressed={isSelected}
                     onClick={() => onSelectEvidence?.(id)}
-                    className="w-full text-left px-5 py-4 space-y-2 hover:bg-canvas/50 transition-colors focus:outline-none focus:ring-2 focus:ring-inset focus:ring-forest"
+                    className="w-full text-left px-5 py-4 space-y-2 hover:bg-canvas/55 transition-colors focus:outline-none focus:ring-2 focus:ring-inset focus:ring-iris"
                   >
                     <div className="flex flex-wrap items-start justify-between gap-2">
-                      <p className="text-sm font-semibold text-ink leading-snug">{entry.item}</p>
+                      <p className="text-sm font-semibold text-plum leading-snug">{entry.item}</p>
                       <VerificationBadge span={entry.evidenceSpan} />
                     </div>
 
                     <blockquote
-                      className={`font-mono text-xs rounded px-2.5 py-1.5 inline-block max-w-full break-words border ${
+                      className={`font-mono text-xs rounded-md px-2.5 py-1.5 inline-block max-w-full break-words border ${
                         isVerified
                           ? 'text-confirmed-text bg-confirmed-bg/60 border-confirmed-text/20'
                           : 'text-muted bg-canvas border-border'
@@ -131,7 +131,7 @@ export default function ClassificationPanel({
                     </blockquote>
 
                     <p className="text-xs text-muted leading-relaxed">
-                      <span className="font-medium text-ink/80">AI interpretation:</span>{' '}
+                      <span className="font-medium text-plum/85">AI interpretation:</span>{' '}
                       {entry.reason}
                     </p>
                   </button>
@@ -165,16 +165,16 @@ export default function ClassificationPanel({
             return (
               <div
                 key={id}
-                className={`transition-colors ${isSelected ? 'bg-unclear-bg/40' : 'bg-paper'}`}
+                className={`transition-colors ${isSelected ? 'bg-iris-soft/60' : 'bg-paper'}`}
               >
                 <button
                   type="button"
                   aria-pressed={isSelected}
                   onClick={() => onSelectEvidence?.(id)}
-                  className="w-full text-left px-5 py-4 space-y-2 hover:bg-canvas/50 transition-colors focus:outline-none focus:ring-2 focus:ring-inset focus:ring-forest"
+                  className="w-full text-left px-5 py-4 space-y-2 hover:bg-canvas/55 transition-colors focus:outline-none focus:ring-2 focus:ring-inset focus:ring-iris"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="font-mono text-xs font-medium text-unclear-text bg-unclear-bg px-2 py-0.5 rounded">
+                    <span className="font-mono text-xs font-medium text-unclear-text bg-unclear-bg px-2 py-0.5 rounded-md">
                       {entry.term}
                     </span>
 
@@ -190,12 +190,12 @@ export default function ClassificationPanel({
                     )}
                   </div>
 
-                  <blockquote className="font-mono text-xs text-muted bg-canvas border border-border rounded px-2.5 py-1.5 inline-block max-w-full break-words">
+                  <blockquote className="font-mono text-xs text-muted bg-canvas border border-border rounded-md px-2.5 py-1.5 inline-block max-w-full break-words">
                     &ldquo;{entry.evidence}&rdquo;
                   </blockquote>
 
                   <p className="text-xs text-muted leading-relaxed">
-                    <span className="font-medium text-ink/80">AI interpretation:</span>{' '}
+                    <span className="font-medium text-plum/85">AI interpretation:</span>{' '}
                     {entry.reason}
                   </p>
                 </button>
@@ -222,8 +222,8 @@ export default function ClassificationPanel({
           missing.map((entry, index) => (
             <div key={`${entry.category}-${index}`} className="px-5 py-4 space-y-2">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="text-sm font-semibold text-ink leading-snug">{entry.category}</p>
-                <span className="font-mono text-[11px] text-missing-text bg-missing-bg border border-missing-text/20 rounded px-2 py-0.5">
+                <p className="text-sm font-semibold text-plum leading-snug">{entry.category}</p>
+                <span className="font-mono text-[11px] text-missing-text bg-missing-bg border border-missing-text/20 rounded-md px-2 py-0.5">
                   To be confirmed
                 </span>
               </div>

@@ -57,7 +57,7 @@ export default function NextActionsPanel({
       {/* Deliverables Checklist */}
       <section className="bg-paper border border-border rounded-lg overflow-hidden">
         <div className="px-5 py-3.5 border-b border-border bg-canvas/40 flex items-center justify-between gap-3">
-          <span className="font-mono text-[11px] font-medium uppercase tracking-wider text-forest">
+          <span className="font-mono text-[11px] font-medium uppercase tracking-wider text-plum">
             Deliverables Checklist
           </span>
           <span className="font-mono text-[11px] text-muted">
@@ -83,7 +83,7 @@ export default function NextActionsPanel({
                       type="checkbox"
                       checked={isChecked}
                       onChange={() => toggleItem(item.id)}
-                      className="mt-1 h-4 w-4 rounded border-border accent-forest shrink-0 cursor-pointer"
+                      className="mt-1 h-4 w-4 rounded border-border accent-iris shrink-0 cursor-pointer"
                     />
                     <div className="flex-1 min-w-0 space-y-1.5">
                       <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2">
@@ -116,7 +116,7 @@ export default function NextActionsPanel({
                         <button
                           type="button"
                           onClick={() => onSelectEvidence(linkedConfirmedId)}
-                          className="font-mono text-[11px] text-confirmed-text underline underline-offset-2 hover:brightness-90 focus:outline-none focus:ring-2 focus:ring-forest rounded"
+                          className="font-mono text-[11px] text-confirmed-text underline underline-offset-2 hover:brightness-90 focus:outline-none focus:ring-2 focus:ring-iris rounded"
                         >
                           View supporting quote
                         </button>
@@ -140,7 +140,7 @@ export default function NextActionsPanel({
       {/* Prioritised Client Questions */}
       <section className="bg-paper border border-border rounded-lg overflow-hidden">
         <div className="px-5 py-3.5 border-b border-border bg-canvas/40 flex flex-wrap items-center justify-between gap-3">
-          <span className="font-mono text-[11px] font-medium uppercase tracking-wider text-forest">
+          <span className="font-mono text-[11px] font-medium uppercase tracking-wider text-plum">
             Prioritised Client Questions
           </span>
 
@@ -151,7 +151,7 @@ export default function NextActionsPanel({
               className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium border transition-colors ${
                 copiedTarget === 'questions'
                   ? 'bg-confirmed-bg text-confirmed-text border-confirmed-text/30'
-                  : 'bg-paper text-ink border-border hover:border-forest/60'
+                  : 'bg-paper text-ink border-border hover:border-iris/60'
               }`}
             >
               {copiedTarget === 'questions' ? (
@@ -175,7 +175,7 @@ export default function NextActionsPanel({
               className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium border transition-colors ${
                 copiedTarget === 'all'
                   ? 'bg-confirmed-bg text-confirmed-text border-confirmed-text/30'
-                  : 'bg-forest text-paper border-forest hover:bg-forest/90'
+                  : 'bg-iris text-paper border-iris hover:bg-iris-deep'
               }`}
             >
               {copiedTarget === 'all' ? (
@@ -202,7 +202,7 @@ export default function NextActionsPanel({
                 key={`${item.priority}-${index}`}
                 className="px-5 py-4 flex items-start gap-4"
               >
-                <span className="font-mono text-xs font-medium text-terracotta pt-0.5 shrink-0">
+                <span className="font-mono text-xs font-medium text-iris pt-0.5 shrink-0">
                   {String(index + 1).padStart(2, '0')}
                 </span>
                 <div className="flex-1 min-w-0 space-y-1.5">

@@ -1,6 +1,8 @@
 import { useMemo, useState } from 'react';
 import Header from './components/Header.jsx';
+import LandingPage from './components/LandingPage.jsx';
 import RequestInput from './components/RequestInput.jsx';
+import WorkspaceSummaryBar from './components/WorkspaceSummaryBar.jsx';
 import OriginalRequestCard from './components/OriginalRequestCard.jsx';
 import ClassificationPanel from './components/ClassificationPanel.jsx';
 import EditableBriefCard from './components/EditableBriefCard.jsx';
@@ -13,6 +15,8 @@ import {
 } from './utils/editingState.js';
 
 export default function App() {
+  const [view, setView] = useState('landing'); // 'landing' | 'input' | 'workspace'
+  const [mobileTab, setMobileTab] = useState('brief'); // 'source' | 'brief'
   const [requestText, setRequestText] = useState('');
   const [submittedText, setSubmittedText] = useState('');
   const [analysis, setAnalysis] = useState(null);
@@ -90,6 +94,8 @@ export default function App() {
       setEditableBrief(createEditableBriefFromBaseline(payload.brief));
       setEditableChecklist(createEditableChecklistFromBaseline(payload.checklist));
       setEditableQuestions(createEditableQuestionsFromBaseline(payload.clientQuestions));
+      setMobileTab('brief');
+      setView('workspace');
     } catch (err) {
       if (err instanceof TypeError) {
         setError(
@@ -114,6 +120,16 @@ export default function App() {
     setHighlightNonce(0);
     setError(null);
     setIsLoading(false);
+    setMobileTab('brief');
+    setView('input');
+  };
+
+  const handleGoHome = () => {
+    setView('landing');
+  };
+
+  const handleStartReview = () => {
+    setView(analysis ? 'workspace' : 'input');
   };
 
   const handleResetBrief = () => {
@@ -135,15 +151,23 @@ export default function App() {
     setActiveEvidenceId(id);
     if (id) {
       setHighlightNonce((n) => n + 1);
+      setMobileTab('source');
     }
   };
 
   return (
-    <div className="min-h-screen bg-canvas text-ink flex flex-col">
-      <Header showReset={Boolean(analysis)} onReset={handleReset} />
+    <div className="min-h-screen bg-canvas text-ink flex flex-col overflow-x-clip">
+      <Header
+        view={view}
+        onGoHome={handleGoHome}
+        onStartReview={handleStartReview}
+        onReset={handleReset}
+      />
 
       <main className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6">
-        {!analysis ? (
+        {view === 'landing' && <LandingPage onStartReview={handleStartReview} />}
+
+        {view === 'input' && (
           <RequestInput
             value={requestText}
             onChange={(nextValue) => {
@@ -154,20 +178,59 @@ export default function App() {
             isLoading={isLoading}
             error={error}
           />
-        ) : (
-          <div className="py-8 sm:py-10 space-y-6">
-            <div className="border-b border-border pb-5">
-              <p className="font-mono text-xs uppercase tracking-widest text-terracotta mb-1.5">
-                Analysis Complete
-              </p>
-              <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-ink">
-                Clarification Workspace
-              </h1>
+        )}
+
+        {view === 'workspace' && analysis && (
+          <div className="py-6 sm:py-8 space-y-6">
+            <WorkspaceSummaryBar
+              confirmedCount={analysis.confirmed?.length || 0}
+              unclearCount={analysis.unclear?.length || 0}
+              missingCount={analysis.missing?.length || 0}
+              questionCount={editableQuestions.length}
+              verifiedConfirmedCount={analysis.meta?.verifiedConfirmedCount || 0}
+            />
+
+            {/* Mobile workspace switcher */}
+            <div
+              role="tablist"
+              aria-label="Workspace sections"
+              className="lg:hidden sticky top-16 z-30 -mx-4 px-4 py-2 bg-canvas/95 backdrop-blur-sm border-b border-border flex gap-2"
+            >
+              <button
+                type="button"
+                role="tab"
+                aria-selected={mobileTab === 'brief'}
+                onClick={() => setMobileTab('brief')}
+                className={`flex-1 py-2 px-3 rounded-lg text-xs font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-iris ${
+                  mobileTab === 'brief'
+                    ? 'bg-iris text-paper'
+                    : 'bg-paper text-plum border border-border'
+                }`}
+              >
+                Brief &amp; Actions
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={mobileTab === 'source'}
+                onClick={() => setMobileTab('source')}
+                className={`flex-1 py-2 px-3 rounded-lg text-xs font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-iris ${
+                  mobileTab === 'source'
+                    ? 'bg-iris text-paper'
+                    : 'bg-paper text-plum border border-border'
+                }`}
+              >
+                Source &amp; Evidence
+              </button>
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-              {/* Left / Top column: Original Request + Classification */}
-              <div className="lg:col-span-5 space-y-5">
+              {/* Left column: Sticky Original Request + Classification */}
+              <div
+                className={`lg:col-span-5 space-y-5 ${
+                  mobileTab === 'source' ? 'block' : 'hidden lg:block'
+                }`}
+              >
                 <OriginalRequestCard
                   requestText={submittedText}
                   confirmed={analysis.confirmed}
@@ -185,8 +248,12 @@ export default function App() {
                 />
               </div>
 
-              {/* Right / Bottom column: Editable Brief + Checklist + Questions */}
-              <div className="lg:col-span-7 space-y-5">
+              {/* Right column: Editable Brief + Checklist + Questions */}
+              <div
+                className={`lg:col-span-7 space-y-5 ${
+                  mobileTab === 'brief' ? 'block' : 'hidden lg:block'
+                }`}
+              >
                 <EditableBriefCard
                   brief={editableBrief}
                   onSave={setEditableBrief}
