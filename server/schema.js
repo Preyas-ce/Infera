@@ -3,8 +3,10 @@ import { z } from 'zod';
 export const analyzeRequestSchema = z.object({
   requestText: z
     .string({
-      required_error: 'requestText is required.',
-      invalid_type_error: 'requestText must be a string.',
+      error: (issue) =>
+        issue.input === undefined
+          ? 'requestText is required.'
+          : 'requestText must be a string.',
     })
     .trim()
     .min(5, 'requestText must be at least 5 characters long.')
