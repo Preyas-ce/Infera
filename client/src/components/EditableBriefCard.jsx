@@ -1,40 +1,92 @@
-import { useEffect, useRef, useState } from 'react';
-import { Check, Copy, Pencil, Plus, Trash2 } from 'lucide-react';
-import { copyToClipboard, formatBriefMarkdown } from '../utils/formatters.js';
+import { useState } from 'react';
+import { Check, Copy, Pencil, Plus, RotateCcw, Trash2, X } from 'lucide-react';
+import { formatBriefMarkdown } from '../utils/formatters.js';
+import {
+  applyDeliverableTextEdit,
+  cloneEditableBrief,
+  createUserDeliverable,
+  isBriefDirty,
+} from '../utils/editingState.js';
+import { useCopyFeedback } from '../hooks/useCopyFeedback.js';
+
+function formatUnverifiedReason(reason) {
+  switch (reason) {
+    case 'no_supporting_evidence':
+      return 'No supporting source quote';
+    case 'quote_not_found':
+      return 'Quote not found verbatim';
+    case 'ambiguous_quote':
+      return 'Multiple identical quote matches';
+    case 'not_linked_to_confirmed':
+      return 'Not linked to a verified confirmed requirement';
+    default:
+      return 'Source evidence unverified';
+  }
+}
+
+function DeliverableBadge({ item, onSelectEvidence }) {
+  if (item.sourceType === 'user_added') {
+    return (
+      <span className="font-mono text-[10px] uppercase tracking-wider text-forest bg-canvas border border-border rounded px-2 py-0.5 shrink-0">
+        User-added · unverified
+      </span>
+    );
+  }
+  if (item.sourceType === 'user_edited') {
+    return (
+      <span className="font-mono text-[10px] uppercase tracking-wider text-unclear-text bg-unclear-bg border border-unclear-text/20 rounded px-2 py-0.5 shrink-0">
+        User-edited · review quote
+      </span>
+    );
+  }
+  if (item.provenanceStatus === 'evidence_backed') {
+    const linkedId = item.linkedConfirmedIds?.[0] || null;
+    return (
+      <button
+        type="button"
+        onClick={() => linkedId && onSelectEvidence?.(linkedId)}
+        className="font-mono text-[10px] uppercase tracking-wider text-confirmed-text bg-confirmed-bg border border-confirmed-text/20 rounded px-2 py-0.5 hover:brightness-95 transition-all focus:outline-none focus:ring-2 focus:ring-forest shrink-0"
+      >
+        Evidence-backed
+      </button>
+    );
+  }
+  return (
+    <span className="font-mono text-[10px] uppercase tracking-wider text-muted bg-canvas border border-border rounded px-2 py-0.5 shrink-0">
+      Unverified
+    </span>
+  );
+}
 
 export default function EditableBriefCard({
   brief,
-  onChange,
+  onSave,
+  onResetToBaseline,
   meta = null,
   onSelectEvidence,
 }) {
   const [isEditing, setIsEditing] = useState(false);
-  const [copied, setCopied] = useState(false);
-  const timerRef = useRef(null);
+  const [draft, setDraft] = useState(null);
+  const [confirmingReset, setConfirmingReset] = useState(false);
+  const { copiedTarget, copyError, triggerCopy } = useCopyFeedback();
 
-  useEffect(() => {
-    return () => {
-      if (timerRef.current) clearTimeout(timerRef.current);
-    };
-  }, []);
+  const currentBrief = isEditing && draft ? draft : brief;
+  const overview = currentBrief?.overview ?? '';
+  const overviewStatus = currentBrief?.overviewStatus ?? 'ai_draft_needs_review';
+  const overviewNote = currentBrief?.overviewNote ?? '';
+  const overviewDraft = currentBrief?.overviewDraft ?? null;
+  const deliverableItems = Array.isArray(currentBrief?.deliverableItems)
+    ? currentBrief.deliverableItems
+    : [];
+  const unverifiedDeliverableItems = Array.isArray(currentBrief?.unverifiedDeliverableItems)
+    ? currentBrief.unverifiedDeliverableItems
+    : [];
+  const unverifiedSuggestions = Array.isArray(currentBrief?.unverifiedSuggestions)
+    ? currentBrief.unverifiedSuggestions
+    : [];
+  const unresolvedNote = currentBrief?.unresolvedNote ?? '';
 
-  const overview = brief?.overview ?? '';
-  const overviewStatus = brief?.overviewStatus ?? 'ai_draft_needs_review';
-  const overviewNote = brief?.overviewNote ?? '';
-  const overviewDraft = brief?.overviewDraft ?? null;
-  const deliverables = Array.isArray(brief?.confirmedDeliverables)
-    ? brief.confirmedDeliverables
-    : [];
-  const confirmedDeliverableItems = Array.isArray(brief?.confirmedDeliverableItems)
-    ? brief.confirmedDeliverableItems
-    : [];
-  const unverifiedDeliverableItems = Array.isArray(brief?.unverifiedDeliverableItems)
-    ? brief.unverifiedDeliverableItems
-    : [];
-  const unverifiedSuggestions = Array.isArray(brief?.unverifiedSuggestions)
-    ? brief.unverifiedSuggestions
-    : [];
-  const unresolvedNote = brief?.unresolvedNote ?? '';
+  const dirty = isBriefDirty(brief);
   const hasNoVerifiedConfirmed = meta ? meta.verifiedConfirmedCount === 0 : false;
   const hasPartialUnverified = meta
     ? meta.verifiedConfirmedCount > 0 &&
@@ -43,122 +95,207 @@ export default function EditableBriefCard({
         (meta.downgradedChecklistCount ?? 0) > 0)
     : false;
 
-  const formatUnverifiedReason = (reason) => {
-    switch (reason) {
-      case 'no_supporting_evidence':
-        return 'No supporting source quote';
-      case 'quote_not_found':
-        return 'Quote not found verbatim';
-      case 'ambiguous_quote':
-        return 'Multiple identical quote matches';
-      case 'not_linked_to_confirmed':
-        return 'Not linked to a verified confirmed requirement';
-      default:
-        return 'Source evidence unverified';
+  const enterEditMode = () => {
+    setDraft(cloneEditableBrief(brief));
+    setConfirmingReset(false);
+    setIsEditing(true);
+  };
+
+  const handleCancel = () => {
+    setDraft(null);
+    setIsEditing(false);
+  };
+
+  const handleSave = () => {
+    if (!draft) {
+      setIsEditing(false);
+      return;
+    }
+    const cleanedItems = draft.deliverableItems
+      .map((item) => ({ ...item, text: item.text.trim() }))
+      .filter((item) => item.text.length > 0);
+
+    const saved = {
+      ...draft,
+      overviewEdited: draft.overview !== draft.originalOverview,
+      unresolvedNoteEdited: draft.unresolvedNote !== draft.originalUnresolvedNote,
+      deliverableItems: cleanedItems,
+      confirmedDeliverables: cleanedItems.map((d) => d.text),
+    };
+    onSave(saved);
+    setDraft(null);
+    setIsEditing(false);
+  };
+
+  const handleRequestReset = () => {
+    if (dirty || isEditing) {
+      setConfirmingReset(true);
+    } else {
+      onResetToBaseline?.();
     }
   };
 
-  const handleCopyBrief = async () => {
-    try {
-      await copyToClipboard(formatBriefMarkdown(brief));
-      setCopied(true);
-      if (timerRef.current) clearTimeout(timerRef.current);
-      timerRef.current = setTimeout(() => setCopied(false), 2000);
-    } catch {
-      setCopied(false);
-    }
+  const handleConfirmReset = () => {
+    setDraft(null);
+    setIsEditing(false);
+    setConfirmingReset(false);
+    onResetToBaseline?.();
   };
 
-  const updateField = (field, value) => {
-    onChange({
-      ...brief,
-      [field]: value,
+  const updateDraftField = (field, value) => {
+    setDraft((prev) => ({ ...prev, [field]: value }));
+  };
+
+  const handleDeliverableChange = (id, nextText) => {
+    setDraft((prev) => {
+      const nextItems = prev.deliverableItems.map((item) =>
+        item.id === id ? applyDeliverableTextEdit(item, nextText) : item
+      );
+      return {
+        ...prev,
+        deliverableItems: nextItems,
+        confirmedDeliverables: nextItems.map((d) => d.text),
+      };
     });
   };
 
-  const handleDeliverableChange = (index, value) => {
-    const next = [...deliverables];
-    next[index] = value;
-    updateField('confirmedDeliverables', next);
-  };
-
   const handleAddDeliverable = () => {
-    updateField('confirmedDeliverables', [...deliverables, '']);
+    setDraft((prev) => {
+      const nextItems = [...prev.deliverableItems, createUserDeliverable('')];
+      return {
+        ...prev,
+        deliverableItems: nextItems,
+        confirmedDeliverables: nextItems.map((d) => d.text),
+      };
+    });
   };
 
-  const handleRemoveDeliverable = (index) => {
-    updateField(
-      'confirmedDeliverables',
-      deliverables.filter((_, i) => i !== index)
-    );
-  };
-
-  const toggleEditing = () => {
-    if (isEditing) {
-      // Strip blank lines when exiting edit mode
-      updateField(
-        'confirmedDeliverables',
-        deliverables.map((item) => item.trim()).filter(Boolean)
-      );
-    }
-    setIsEditing((prev) => !prev);
+  const handleRemoveDeliverable = (id) => {
+    setDraft((prev) => {
+      const nextItems = prev.deliverableItems.filter((item) => item.id !== id);
+      return {
+        ...prev,
+        deliverableItems: nextItems,
+        confirmedDeliverables: nextItems.map((d) => d.text),
+      };
+    });
   };
 
   return (
     <section className="bg-paper border border-border rounded-lg overflow-hidden">
       <div className="px-5 py-3.5 border-b border-border bg-canvas/40 flex flex-wrap items-center justify-between gap-3">
-        <div>
+        <div className="flex flex-wrap items-center gap-2">
           <span className="font-mono text-[11px] font-medium uppercase tracking-wider text-forest">
             Project Brief
           </span>
+          {dirty && !isEditing && (
+            <span className="font-mono text-[10px] uppercase tracking-wider px-2 py-0.5 rounded bg-unclear-bg text-unclear-text">
+              Edited
+            </span>
+          )}
         </div>
 
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={toggleEditing}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium border transition-colors ${
-              isEditing
-                ? 'bg-forest text-paper border-forest hover:bg-forest/90'
-                : 'bg-paper text-ink border-border hover:border-ink/40'
-            }`}
-          >
-            {isEditing ? (
-              <>
+        <div className="flex flex-wrap items-center gap-2">
+          {isEditing ? (
+            <>
+              <button
+                type="button"
+                onClick={handleCancel}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium border bg-paper text-ink border-border hover:border-ink/40 transition-colors focus:outline-none focus:ring-2 focus:ring-forest"
+              >
+                <X className="w-3.5 h-3.5" aria-hidden="true" />
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleSave}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium border bg-forest text-paper border-forest hover:bg-forest/90 transition-colors focus:outline-none focus:ring-2 focus:ring-forest"
+              >
                 <Check className="w-3.5 h-3.5" aria-hidden="true" />
-                Done
-              </>
-            ) : (
-              <>
+                Save Changes
+              </button>
+            </>
+          ) : (
+            <>
+              {dirty && (
+                <button
+                  type="button"
+                  onClick={handleRequestReset}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium border bg-paper text-muted border-border hover:text-ink hover:border-ink/40 transition-colors focus:outline-none focus:ring-2 focus:ring-forest"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
+                  Reset to AI Draft
+                </button>
+              )}
+
+              <button
+                type="button"
+                onClick={enterEditMode}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium border bg-paper text-ink border-border hover:border-ink/40 transition-colors focus:outline-none focus:ring-2 focus:ring-forest"
+              >
                 <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
                 Edit
-              </>
-            )}
-          </button>
+              </button>
 
-          <button
-            type="button"
-            onClick={handleCopyBrief}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium border transition-colors ${
-              copied
-                ? 'bg-confirmed-bg text-confirmed-text border-confirmed-text/30'
-                : 'bg-paper text-ink border-border hover:border-forest/60'
-            }`}
-          >
-            {copied ? (
-              <>
-                <Check className="w-3.5 h-3.5" aria-hidden="true" />
-                Copied!
-              </>
-            ) : (
-              <>
-                <Copy className="w-3.5 h-3.5" aria-hidden="true" />
-                Copy Brief
-              </>
-            )}
-          </button>
+              <button
+                type="button"
+                onClick={() => triggerCopy('brief', formatBriefMarkdown(brief))}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium border transition-colors focus:outline-none focus:ring-2 focus:ring-forest ${
+                  copiedTarget === 'brief'
+                    ? 'bg-confirmed-bg text-confirmed-text border-confirmed-text/30'
+                    : 'bg-paper text-ink border-border hover:border-forest/60'
+                }`}
+              >
+                {copiedTarget === 'brief' ? (
+                  <>
+                    <Check className="w-3.5 h-3.5" aria-hidden="true" />
+                    Copied!
+                  </>
+                ) : (
+                  <>
+                    <Copy className="w-3.5 h-3.5" aria-hidden="true" />
+                    Copy Brief
+                  </>
+                )}
+              </button>
+            </>
+          )}
         </div>
       </div>
+
+      {copyError && (
+        <div
+          role="alert"
+          className="px-5 py-2.5 bg-missing-bg border-b border-missing-text/20 text-xs text-missing-text"
+        >
+          {copyError}
+        </div>
+      )}
+
+      {confirmingReset && (
+        <div
+          role="alert"
+          className="px-5 py-3 bg-unclear-bg/70 border-b border-unclear-text/25 flex flex-wrap items-center justify-between gap-3 text-xs text-ink"
+        >
+          <span>Restore the original AI-generated brief? Your current brief edits will be replaced.</span>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setConfirmingReset(false)}
+              className="px-2.5 py-1 rounded border border-border bg-paper text-ink hover:border-ink/40"
+            >
+              Keep Edits
+            </button>
+            <button
+              type="button"
+              onClick={handleConfirmReset}
+              className="px-2.5 py-1 rounded border border-missing-text/40 bg-missing-bg text-missing-text font-medium hover:brightness-95"
+            >
+              Restore AI Draft
+            </button>
+          </div>
+        </div>
+      )}
 
       <div className="p-6 space-y-6">
         {hasNoVerifiedConfirmed && (
@@ -186,18 +323,25 @@ export default function EditableBriefCard({
         {/* Project Overview */}
         <div className="space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="font-mono text-[11px] uppercase tracking-wider text-muted">
+            <label
+              htmlFor="brief-overview-input"
+              className="font-mono text-[11px] uppercase tracking-wider text-muted"
+            >
               Project Overview
-            </h2>
+            </label>
             {!isEditing && (
               <span
                 className={`font-mono text-[10px] uppercase tracking-wider px-2 py-0.5 rounded ${
-                  overviewStatus === 'ai_draft_from_verified_quotes'
+                  currentBrief?.overviewEdited
+                    ? 'bg-unclear-bg text-unclear-text'
+                    : overviewStatus === 'ai_draft_from_verified_quotes'
                     ? 'bg-confirmed-bg text-confirmed-text'
                     : 'bg-unclear-bg text-unclear-text'
                 }`}
               >
-                {overviewStatus === 'ai_draft_from_verified_quotes'
+                {currentBrief?.overviewEdited
+                  ? 'User-edited'
+                  : overviewStatus === 'ai_draft_from_verified_quotes'
                   ? 'AI draft · verified quotes'
                   : overviewStatus === 'unverified_no_confirmed_evidence'
                   ? 'To be confirmed'
@@ -207,9 +351,10 @@ export default function EditableBriefCard({
           </div>
           {isEditing ? (
             <textarea
+              id="brief-overview-input"
               rows={3}
               value={overview}
-              onChange={(event) => updateField('overview', event.target.value)}
+              onChange={(event) => updateDraftField('overview', event.target.value)}
               placeholder="Summarize confirmed project details..."
               className="w-full p-3 rounded-md border border-border bg-canvas/40 text-sm text-ink leading-relaxed focus:outline-none focus:border-forest resize-y"
             />
@@ -218,7 +363,7 @@ export default function EditableBriefCard({
               <p className="text-sm sm:text-[15px] text-ink leading-relaxed whitespace-pre-wrap">
                 {overview || 'To be confirmed.'}
               </p>
-              {overviewNote && (
+              {overviewNote && !currentBrief?.overviewEdited && (
                 <p className="text-xs text-muted leading-relaxed">{overviewNote}</p>
               )}
               {overviewDraft && (
@@ -245,129 +390,145 @@ export default function EditableBriefCard({
               <button
                 type="button"
                 onClick={handleAddDeliverable}
-                className="inline-flex items-center gap-1 text-xs font-medium text-forest hover:text-forest/80"
+                className="inline-flex items-center gap-1 text-xs font-medium text-forest hover:text-forest/80 focus:outline-none focus:ring-2 focus:ring-forest rounded px-1.5 py-0.5"
               >
                 <Plus className="w-3.5 h-3.5" aria-hidden="true" />
-                Add item
+                Add deliverable
               </button>
             )}
           </div>
 
           {isEditing ? (
-            <div className="space-y-2">
-              {deliverables.length === 0 ? (
+            <div className="space-y-2.5">
+              {deliverableItems.length === 0 ? (
                 <p className="text-xs text-muted italic">
-                  No deliverables listed. Click &ldquo;Add item&rdquo; to include one.
+                  No deliverables listed. Click &ldquo;Add deliverable&rdquo; to include one.
                 </p>
               ) : (
-                deliverables.map((item, index) => (
-                  <div key={index} className="flex items-center gap-2">
-                    <input
-                      type="text"
-                      value={item}
-                      onChange={(event) => handleDeliverableChange(index, event.target.value)}
-                      placeholder="Deliverable description..."
-                      className="flex-1 px-3 py-2 rounded-md border border-border bg-canvas/40 text-sm text-ink focus:outline-none focus:border-forest"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => handleRemoveDeliverable(index)}
-                      aria-label={`Remove deliverable ${index + 1}`}
-                      className="p-2 rounded-md border border-border text-muted hover:text-missing-text hover:border-missing-text/40 transition-colors"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
-                    </button>
+                deliverableItems.map((item, index) => (
+                  <div key={item.id} className="space-y-1">
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="text"
+                        aria-label={`Deliverable ${index + 1}`}
+                        value={item.text}
+                        onChange={(event) => handleDeliverableChange(item.id, event.target.value)}
+                        placeholder="Deliverable description..."
+                        className="flex-1 px-3 py-2 rounded-md border border-border bg-canvas/40 text-sm text-ink focus:outline-none focus:border-forest"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveDeliverable(item.id)}
+                        aria-label={`Remove deliverable ${index + 1}`}
+                        className="p-2 rounded-md border border-border text-muted hover:text-missing-text hover:border-missing-text/40 transition-colors focus:outline-none focus:ring-2 focus:ring-forest"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                      </button>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2 pl-1">
+                      <DeliverableBadge item={item} onSelectEvidence={onSelectEvidence} />
+                      {item.sourceType === 'user_edited' && item.evidence && (
+                        <span className="text-[11px] text-muted">
+                          Original quote no longer proves edited wording.
+                        </span>
+                      )}
+                    </div>
                   </div>
                 ))
               )}
             </div>
-          ) : deliverables.length === 0 ? (
+          ) : deliverableItems.length === 0 ? (
             <p className="text-sm text-muted">To be confirmed.</p>
           ) : (
-            <ul className="space-y-2">
-              {deliverables.map((item, index) => {
-                const prov =
-                  confirmedDeliverableItems[index]?.text === item
-                    ? confirmedDeliverableItems[index]
-                    : confirmedDeliverableItems.find((d) => d.text === item);
-                const linkedId = prov?.linkedConfirmedIds?.[0] || null;
-
-                return (
-                  <li
-                    key={prov?.id || `${item}-${index}`}
-                    className="flex items-start gap-2.5 text-sm text-ink leading-relaxed"
-                  >
-                    <span
-                      className="w-1.5 h-1.5 rounded-full bg-confirmed-text mt-2 shrink-0"
-                      aria-hidden="true"
-                    />
-                    <div className="flex-1 min-w-0 space-y-1">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span>{item}</span>
-                        {prov && (
-                          <button
-                            type="button"
-                            onClick={() => linkedId && onSelectEvidence?.(linkedId)}
-                            className="font-mono text-[10px] uppercase tracking-wider text-confirmed-text bg-confirmed-bg border border-confirmed-text/20 rounded px-2 py-0.5 hover:brightness-95 transition-all focus:outline-none focus:ring-2 focus:ring-forest"
-                          >
-                            Evidence-backed
-                          </button>
-                        )}
-                      </div>
-                      {prov?.evidence && (
-                        <p className="font-mono text-[11px] text-muted break-words">
-                          Quote: &ldquo;{prov.evidence}&rdquo;
-                        </p>
-                      )}
+            <ul className="space-y-2.5">
+              {deliverableItems.map((item) => (
+                <li
+                  key={item.id}
+                  className="flex items-start gap-2.5 text-sm text-ink leading-relaxed"
+                >
+                  <span
+                    className={`w-1.5 h-1.5 rounded-full mt-2 shrink-0 ${
+                      item.sourceType === 'evidence_backed'
+                        ? 'bg-confirmed-text'
+                        : item.sourceType === 'user_edited'
+                        ? 'bg-unclear-text'
+                        : 'bg-forest'
+                    }`}
+                    aria-hidden="true"
+                  />
+                  <div className="flex-1 min-w-0 space-y-1">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span>{item.text}</span>
+                      <DeliverableBadge item={item} onSelectEvidence={onSelectEvidence} />
                     </div>
-                  </li>
-                );
-              })}
+                    {item.evidence && item.sourceType === 'evidence_backed' && (
+                      <p className="font-mono text-[11px] text-muted break-words">
+                        Quote: &ldquo;{item.evidence}&rdquo;
+                      </p>
+                    )}
+                    {item.evidence && item.sourceType === 'user_edited' && (
+                      <p className="font-mono text-[11px] text-muted break-words">
+                        Original quote: &ldquo;{item.evidence}&rdquo; (edited text requires review)
+                      </p>
+                    )}
+                  </div>
+                </li>
+              ))}
             </ul>
           )}
 
-          {!isEditing &&
-            (unverifiedDeliverableItems.length > 0 || unverifiedSuggestions.length > 0) && (
-              <div className="mt-4 rounded-md border border-border bg-canvas/70 px-3.5 py-3 space-y-2">
-                <p className="font-mono text-[10px] uppercase tracking-wider text-unclear-text">
-                  Unverified suggestions — human review required (excluded from confirmed brief)
-                </p>
-                <ul className="space-y-2">
-                  {unverifiedDeliverableItems.length > 0
-                    ? unverifiedDeliverableItems.map((entry) => (
-                        <li key={entry.id} className="text-xs text-ink/90 space-y-0.5">
-                          <p className="font-medium">{entry.text}</p>
-                          <p className="text-muted">
-                            {formatUnverifiedReason(entry.unverifiedReason)}
-                            {entry.evidence ? ` · Proposed quote: “${entry.evidence}”` : ''}
-                          </p>
-                        </li>
-                      ))
-                    : unverifiedSuggestions.map((item, index) => (
-                        <li key={`${item}-${index}`} className="text-xs text-muted">
-                          {item}
-                        </li>
-                      ))}
-                </ul>
-              </div>
-            )}
+          {(unverifiedDeliverableItems.length > 0 || unverifiedSuggestions.length > 0) && (
+            <div className="mt-4 rounded-md border border-border bg-canvas/70 px-3.5 py-3 space-y-2">
+              <p className="font-mono text-[10px] uppercase tracking-wider text-unclear-text">
+                Unverified suggestions — human review required (excluded from confirmed brief)
+              </p>
+              <ul className="space-y-2">
+                {unverifiedDeliverableItems.length > 0
+                  ? unverifiedDeliverableItems.map((entry) => (
+                      <li key={entry.id} className="text-xs text-ink/90 space-y-0.5">
+                        <p className="font-medium">{entry.text}</p>
+                        <p className="text-muted">
+                          {formatUnverifiedReason(entry.unverifiedReason)}
+                          {entry.evidence ? ` · Proposed quote: “${entry.evidence}”` : ''}
+                        </p>
+                      </li>
+                    ))
+                  : unverifiedSuggestions.map((item, index) => (
+                      <li key={`${item}-${index}`} className="text-xs text-muted">
+                        {item}
+                      </li>
+                    ))}
+              </ul>
+            </div>
+          )}
         </div>
 
         {/* Unresolved Fields */}
         <div className="space-y-2 pt-5 border-t border-border">
-          <div className="flex items-center justify-between gap-2">
-            <h2 className="font-mono text-[11px] uppercase tracking-wider text-unclear-text">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <label
+              htmlFor="brief-unresolved-input"
+              className="font-mono text-[11px] uppercase tracking-wider text-unclear-text"
+            >
               Unresolved Fields
-            </h2>
-            <span className="font-mono text-[10px] uppercase tracking-wider px-2 py-0.5 rounded bg-unclear-bg text-unclear-text">
-              To be confirmed
-            </span>
+            </label>
+            <div className="flex items-center gap-1.5">
+              {!isEditing && currentBrief?.unresolvedNoteEdited && (
+                <span className="font-mono text-[10px] uppercase tracking-wider px-2 py-0.5 rounded bg-canvas border border-border text-muted">
+                  User-edited
+                </span>
+              )}
+              <span className="font-mono text-[10px] uppercase tracking-wider px-2 py-0.5 rounded bg-unclear-bg text-unclear-text">
+                To be confirmed
+              </span>
+            </div>
           </div>
           {isEditing ? (
             <textarea
+              id="brief-unresolved-input"
               rows={2}
               value={unresolvedNote}
-              onChange={(event) => updateField('unresolvedNote', event.target.value)}
+              onChange={(event) => updateDraftField('unresolvedNote', event.target.value)}
               placeholder="Note unresolved scope, timeline, or requirements..."
               className="w-full p-3 rounded-md border border-border bg-unclear-bg/30 text-sm text-ink leading-relaxed focus:outline-none focus:border-unclear-text resize-y"
             />

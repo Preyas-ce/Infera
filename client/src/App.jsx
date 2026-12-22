@@ -1,20 +1,48 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import Header from './components/Header.jsx';
 import RequestInput from './components/RequestInput.jsx';
 import OriginalRequestCard from './components/OriginalRequestCard.jsx';
 import ClassificationPanel from './components/ClassificationPanel.jsx';
 import EditableBriefCard from './components/EditableBriefCard.jsx';
-import NextActionsPanel from './components/NextActionsPanel.jsx';
+import ChecklistPanel from './components/ChecklistPanel.jsx';
+import QuestionsPanel from './components/QuestionsPanel.jsx';
+import {
+  createEditableBriefFromBaseline,
+  createEditableChecklistFromBaseline,
+  createEditableQuestionsFromBaseline,
+} from './utils/editingState.js';
 
 export default function App() {
   const [requestText, setRequestText] = useState('');
   const [submittedText, setSubmittedText] = useState('');
   const [analysis, setAnalysis] = useState(null);
   const [editableBrief, setEditableBrief] = useState(null);
+  const [editableChecklist, setEditableChecklist] = useState([]);
+  const [editableQuestions, setEditableQuestions] = useState([]);
   const [activeEvidenceId, setActiveEvidenceId] = useState(null);
   const [highlightNonce, setHighlightNonce] = useState(0);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState(null);
+
+  const checklistBaselineSnapshot = useMemo(
+    () => (analysis ? createEditableChecklistFromBaseline(analysis.checklist) : []),
+    [analysis]
+  );
+
+  const questionsBaselineSnapshot = useMemo(
+    () => (analysis ? createEditableQuestionsFromBaseline(analysis.clientQuestions) : []),
+    [analysis]
+  );
+
+  const hasChecklistChanges = useMemo(() => {
+    if (!analysis) return false;
+    return JSON.stringify(editableChecklist) !== JSON.stringify(checklistBaselineSnapshot);
+  }, [analysis, editableChecklist, checklistBaselineSnapshot]);
+
+  const hasQuestionChanges = useMemo(() => {
+    if (!analysis) return false;
+    return JSON.stringify(editableQuestions) !== JSON.stringify(questionsBaselineSnapshot);
+  }, [analysis, editableQuestions, questionsBaselineSnapshot]);
 
   const handleAnalyze = async () => {
     const trimmed = requestText.trim();
@@ -59,13 +87,9 @@ export default function App() {
       setAnalysis(payload);
       setActiveEvidenceId(null);
       setHighlightNonce(0);
-      setEditableBrief(
-        payload.brief ?? {
-          overview: '',
-          confirmedDeliverables: [],
-          unresolvedNote: 'To be confirmed.',
-        }
-      );
+      setEditableBrief(createEditableBriefFromBaseline(payload.brief));
+      setEditableChecklist(createEditableChecklistFromBaseline(payload.checklist));
+      setEditableQuestions(createEditableQuestionsFromBaseline(payload.clientQuestions));
     } catch (err) {
       if (err instanceof TypeError) {
         setError(
@@ -84,10 +108,27 @@ export default function App() {
     setSubmittedText('');
     setAnalysis(null);
     setEditableBrief(null);
+    setEditableChecklist([]);
+    setEditableQuestions([]);
     setActiveEvidenceId(null);
     setHighlightNonce(0);
     setError(null);
     setIsLoading(false);
+  };
+
+  const handleResetBrief = () => {
+    if (!analysis) return;
+    setEditableBrief(createEditableBriefFromBaseline(analysis.brief));
+  };
+
+  const handleResetChecklist = () => {
+    if (!analysis) return;
+    setEditableChecklist(createEditableChecklistFromBaseline(analysis.checklist));
+  };
+
+  const handleResetQuestions = () => {
+    if (!analysis) return;
+    setEditableQuestions(createEditableQuestionsFromBaseline(analysis.clientQuestions));
   };
 
   const handleSelectEvidence = (id) => {
@@ -144,19 +185,29 @@ export default function App() {
                 />
               </div>
 
-              {/* Right / Bottom column: Editable Brief + Next Actions */}
+              {/* Right / Bottom column: Editable Brief + Checklist + Questions */}
               <div className="lg:col-span-7 space-y-5">
                 <EditableBriefCard
                   brief={editableBrief}
-                  onChange={setEditableBrief}
+                  onSave={setEditableBrief}
+                  onResetToBaseline={handleResetBrief}
                   meta={analysis.meta}
                   onSelectEvidence={handleSelectEvidence}
                 />
-                <NextActionsPanel
-                  brief={editableBrief}
-                  checklist={analysis.checklist}
-                  clientQuestions={analysis.clientQuestions}
+                <ChecklistPanel
+                  checklist={editableChecklist}
+                  onChange={setEditableChecklist}
+                  onResetToBaseline={handleResetChecklist}
                   onSelectEvidence={handleSelectEvidence}
+                  hasBaselineChanges={hasChecklistChanges}
+                />
+                <QuestionsPanel
+                  brief={editableBrief}
+                  checklist={editableChecklist}
+                  questions={editableQuestions}
+                  onChange={setEditableQuestions}
+                  onResetToBaseline={handleResetQuestions}
+                  hasBaselineChanges={hasQuestionChanges}
                 />
               </div>
             </div>

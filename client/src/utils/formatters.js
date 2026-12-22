@@ -1,14 +1,36 @@
+export function getBriefDeliverableStrings(brief = {}) {
+  if (Array.isArray(brief.deliverableItems)) {
+    return brief.deliverableItems
+      .map((item) => (item?.text || '').trim())
+      .filter(Boolean);
+  }
+  if (Array.isArray(brief.confirmedDeliverables)) {
+    return brief.confirmedDeliverables.map((item) => item.trim()).filter(Boolean);
+  }
+  return [];
+}
+
 export function formatBriefMarkdown(brief = {}) {
   const overview = (brief.overview || '').trim() || 'To be confirmed.';
-  const deliverables = Array.isArray(brief.confirmedDeliverables)
-    ? brief.confirmedDeliverables.map((item) => item.trim()).filter(Boolean)
-    : [];
-  const unresolvedNote = (brief.unresolvedNote || '').trim() || 'To be confirmed.';
+  const deliverables = Array.isArray(brief.deliverableItems)
+    ? brief.deliverableItems
+        .filter((item) => (item?.text || '').trim().length > 0)
+        .map((item) => {
+          const label =
+            item.sourceType === 'user_added'
+              ? ' [User-added]'
+              : item.sourceType === 'user_edited'
+              ? ' [User-edited]'
+              : item.provenanceStatus === 'evidence_backed'
+              ? ' [Evidence-backed]'
+              : '';
+          return `- ${item.text.trim()}${label}`;
+        })
+    : getBriefDeliverableStrings(brief).map((item) => `- ${item}`);
 
+  const unresolvedNote = (brief.unresolvedNote || '').trim() || 'To be confirmed.';
   const deliverablesBlock =
-    deliverables.length > 0
-      ? deliverables.map((item) => `- ${item}`).join('\n')
-      : '- To be confirmed.';
+    deliverables.length > 0 ? deliverables.join('\n') : '- To be confirmed.';
 
   return [
     '## Project Brief',
@@ -24,12 +46,45 @@ export function formatBriefMarkdown(brief = {}) {
   ].join('\n');
 }
 
+export function formatChecklistMarkdown(checklist = []) {
+  const items = Array.isArray(checklist)
+    ? checklist.filter((item) => (item?.task || '').trim().length > 0)
+    : [];
+
+  if (items.length === 0) {
+    return '## Deliverables Checklist\n\n- No checklist items yet.';
+  }
+
+  const lines = items.map((item) => {
+    const check = item.completed ? '[x]' : '[ ]';
+    const statusLabel =
+      item.status === 'confirmed'
+        ? item.provenanceStatus === 'evidence_backed'
+          ? 'Confirmed · quote-backed'
+          : 'Confirmed · user-reviewed'
+        : item.provenanceStatus === 'unverified_downgraded'
+        ? 'Needs clarification · unverified'
+        : 'Needs clarification';
+    const sourceLabel =
+      item.sourceType === 'user_added'
+        ? ', user-added'
+        : item.sourceType === 'user_edited'
+        ? ', user-edited'
+        : '';
+    return `- ${check} ${item.task.trim()} (${statusLabel}${sourceLabel})`;
+  });
+
+  return ['## Deliverables Checklist', '', ...lines].join('\n');
+}
+
 export function sortQuestionsByPriority(questions = []) {
   return [...questions].sort((a, b) => (a?.priority ?? 999) - (b?.priority ?? 999));
 }
 
 export function formatQuestionsMessage(questions = []) {
-  const sorted = sortQuestionsByPriority(questions);
+  const sorted = sortQuestionsByPriority(questions).filter(
+    (item) => (item?.question || '').trim().length > 0
+  );
   if (sorted.length === 0) {
     return 'Hi,\n\nThanks for sending over your request. We have no open clarification questions right now.\n\nBest regards,';
   }
@@ -37,7 +92,7 @@ export function formatQuestionsMessage(questions = []) {
   const numberedLines = sorted.map((item, idx) => {
     const num = String(idx + 1).padStart(2, '0');
     const category = item.category ? ` (${item.category})` : '';
-    return `${num}. ${item.question}${category}`;
+    return `${num}. ${item.question.trim()}${category}`;
   });
 
   return [
@@ -53,16 +108,20 @@ export function formatQuestionsMessage(questions = []) {
   ].join('\n');
 }
 
-export function formatBriefAndQuestions(brief, questions) {
-  return [
-    formatBriefMarkdown(brief),
+export function formatBriefAndQuestions(brief, questions, checklist = []) {
+  const sections = [formatBriefMarkdown(brief)];
+  if (Array.isArray(checklist) && checklist.length > 0) {
+    sections.push('', '---', '', formatChecklistMarkdown(checklist));
+  }
+  sections.push(
     '',
     '---',
     '',
     '## Clarification Questions for Client',
     '',
-    formatQuestionsMessage(questions),
-  ].join('\n');
+    formatQuestionsMessage(questions)
+  );
+  return sections.join('\n');
 }
 
 export async function copyToClipboard(text) {
