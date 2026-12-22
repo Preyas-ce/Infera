@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
-import { createApp } from './app.js';
+import { createApp, default as defaultApp } from './app.js';
+import indexApp from './index.js';
 import {
   AnalysisConfigError,
   AnalysisResponseError,
@@ -178,5 +179,40 @@ test('CORS allows configured origins and blocks unlisted origins', async () => {
       headers: { origin: 'https://evil.example' },
     });
     assert.equal(blocked.headers.get('access-control-allow-origin'), null);
+  });
+});
+
+test('Default Express exports serve /api/health without starting a separate listener', async () => {
+  for (const exportedApp of [defaultApp, indexApp]) {
+    await withServer(exportedApp, async (base) => {
+      const res = await fetch(`${base}/api/health`);
+      assert.equal(res.status, 200);
+      assert.equal(res.headers.get('x-powered-by'), null);
+      assert.equal(res.headers.get('x-content-type-options'), 'nosniff');
+      const data = await res.json();
+      assert.equal(data.status, 'ok');
+      assert.equal(data.service, 'infera-server');
+    });
+  }
+});
+
+test('POST /api/analyze rejects non-JSON Content-Type with 415', async () => {
+  let called = false;
+  const app = createApp({
+    analyzeFn: async () => {
+      called = true;
+      return {};
+    },
+  });
+
+  await withServer(app, async (base) => {
+    const res = await fetch(`${base}/api/analyze`, {
+      method: 'POST',
+      headers: { 'content-type': 'text/plain' },
+      body: 'Build a website please.',
+    });
+    assert.equal(res.status, 415);
+    assert.equal((await res.json()).error, 'Content-Type must be application/json.');
+    assert.equal(called, false);
   });
 });

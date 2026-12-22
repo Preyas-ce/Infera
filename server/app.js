@@ -41,6 +41,14 @@ function createCorsOptions(rawOrigins = process.env.CORS_ORIGIN) {
 export function createApp({ analyzeFn = analyzeClientRequest, corsOrigin } = {}) {
   const app = express();
 
+  app.disable('x-powered-by');
+  app.use((_req, res, next) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Referrer-Policy', 'no-referrer');
+    res.setHeader('X-Frame-Options', 'DENY');
+    next();
+  });
+
   app.use(cors(createCorsOptions(corsOrigin)));
   app.use(express.json({ limit: '32kb' }));
 
@@ -53,6 +61,12 @@ export function createApp({ analyzeFn = analyzeClientRequest, corsOrigin } = {})
   });
 
   app.post('/api/analyze', async (req, res) => {
+    if (!req.is('application/json')) {
+      return res.status(415).json({
+        error: 'Content-Type must be application/json.',
+      });
+    }
+
     const parsed = analyzeRequestSchema.safeParse(req.body ?? {});
     if (!parsed.success) {
       const firstIssue = parsed.error.issues[0];
@@ -101,3 +115,6 @@ export function createApp({ analyzeFn = analyzeClientRequest, corsOrigin } = {})
 
   return app;
 }
+
+const app = createApp();
+export default app;
