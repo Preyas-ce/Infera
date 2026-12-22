@@ -215,7 +215,7 @@ export default function ChecklistPanel({
                     checked={Boolean(item.completed)}
                     onChange={() => handleToggleCompleted(item.id)}
                     aria-label={`Mark "${item.task || 'task'}" complete`}
-                    className="mt-1 h-4 w-4 rounded border-border accent-iris shrink-0 cursor-pointer"
+                    className="check-pop mt-1 h-4 w-4 rounded border-border accent-iris shrink-0 cursor-pointer"
                   />
 
                   <div className="flex-1 min-w-0 space-y-2">

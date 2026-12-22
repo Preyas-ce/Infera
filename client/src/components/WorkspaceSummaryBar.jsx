@@ -1,3 +1,5 @@
+import { useAnimatedCount } from '../hooks/useAnimatedCount.js';
+
 export default function WorkspaceSummaryBar({
   confirmedCount = 0,
   unclearCount = 0,
@@ -6,6 +8,10 @@ export default function WorkspaceSummaryBar({
   verifiedConfirmedCount = 0,
 }) {
   const needsClarification = unclearCount > 0 || missingCount > 0 || verifiedConfirmedCount === 0;
+  const animConfirmed = useAnimatedCount(confirmedCount);
+  const animUnclear = useAnimatedCount(unclearCount);
+  const animMissing = useAnimatedCount(missingCount);
+  const animQuestions = useAnimatedCount(questionCount);
 
   return (
     <div className="bg-paper border border-border rounded-2xl px-5 py-4 shadow-card flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
@@ -41,7 +47,7 @@ export default function WorkspaceSummaryBar({
             Confirmed
           </dt>
           <dd className="text-lg font-semibold text-plum tabular-nums">
-            {confirmedCount}
+            {animConfirmed}
           </dd>
         </div>
 
@@ -50,7 +56,7 @@ export default function WorkspaceSummaryBar({
             Unclear
           </dt>
           <dd className="text-lg font-semibold text-plum tabular-nums">
-            {unclearCount}
+            {animUnclear}
           </dd>
         </div>
 
@@ -59,7 +65,7 @@ export default function WorkspaceSummaryBar({
             Missing
           </dt>
           <dd className="text-lg font-semibold text-plum tabular-nums">
-            {missingCount}
+            {animMissing}
           </dd>
         </div>
 
@@ -68,7 +74,7 @@ export default function WorkspaceSummaryBar({
             Questions
           </dt>
           <dd className="text-lg font-semibold text-plum tabular-nums">
-            {questionCount}
+            {animQuestions}
           </dd>
         </div>
       </dl>

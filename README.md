@@ -1,39 +1,26 @@
 # Infera — Clarify Before You Commit
 
-Infera extracts structured project briefs from incomplete client requests. Paste a raw email, chat message, or discovery note to separate **confirmed facts**, **unclear/vague language**, and **missing details**—then edit the brief, track the checklist, and copy prioritized clarification questions to send back to your client.
+Infera helps freelancers, independent developers, and small teams turn informal project requests into clear, reviewable project briefs.
+
+> **Core philosophy:** AI suggests. Evidence supports. Humans decide.
 
 ---
 
-## Project Structure
+## Key Capabilities
 
-```text
-Infera/
-├── server/                     # Node.js + Express backend (port 5000)
-│   ├── index.js                # Express app (GET /api/health, POST /api/analyze)
-│   ├── analyzeService.js       # @google/genai structured output extraction
-│   ├── schema.js               # Zod request & response validation schemas
-│   ├── .env.example            # Environment variable template
-│   └── package.json
-├── client/                     # React + Vite + Tailwind CSS frontend (port 5173)
-│   ├── src/
-│   │   ├── components/
-│   │   │   ├── Header.jsx
-│   │   │   ├── RequestInput.jsx
-│   │   │   ├── OriginalRequestCard.jsx
-│   │   │   ├── ClassificationPanel.jsx
-│   │   │   ├── EditableBriefCard.jsx
-│   │   │   └── NextActionsPanel.jsx
-│   │   ├── utils/
-│   │   │   └── formatters.js   # Markdown brief & client question formatters
-│   │   ├── App.jsx
-│   │   ├── main.jsx
-│   │   └── index.css
-│   ├── index.html
-│   ├── tailwind.config.js
-│   ├── vite.config.js          # Proxies /api -> http://localhost:5000
-│   └── package.json
-└── README.md
-```
+- **The Clarity Engine (3D Hero Preview):** Pure CSS 3D layered preview with interactive **Raw Request ↔ Structured Brief** toggle, zero-rerender pointer tilt (disabled on touch devices), viewport-aware animation pausing, and full `prefers-reduced-motion` support.
+- **Exact Source Preservation:** Leading/trailing whitespace, line breaks, and emoji are preserved verbatim before evidence indexing.
+- **Deterministic Evidence Verification:** Server-side UTF-16 exact-match span resolution with Unicode word-boundary checks (`fast` never matches inside `breakfast`). Ambiguous or missing quotes are never guessed.
+- **Brief & Checklist Provenance:** Deliverables and checklist items link explicitly to verified confirmed quotes. Unverified suggestions are isolated separately; unbacked checklist items marked `confirmed` are downgraded to `needs_clarification`.
+- **Full User Control:** Immutable AI baseline with Save/Cancel/Reset editing for **Project Brief**, **Deliverables Checklist** (independent completion vs verification), and **Prioritised Client Questions** (edit, reorder, priority, categories).
+- **Safe Export & Navigation:** Markdown copy with provenance markers, visible clipboard errors, request timeout/cancellation protection, and unsaved-edit warning on **New Request**.
+
+---
+
+## Tech Stack
+
+- **Frontend (`client/`):** React 18, Vite, JavaScript/JSX, Tailwind CSS 3 (`Violet Clarity` design system), Lucide React
+- **Backend (`server/`):** Express 4, Node.js 18+, `@google/genai`, Zod 4
 
 ---
 
@@ -48,77 +35,60 @@ Infera/
 
 ### 1. Install dependencies
 
-Install packages in both `/server` and `/client`:
-
 ```bash
 cd server && npm install
 cd ../client && npm install
 ```
 
-> **Windows PowerShell tip:** If `npm` is blocked by execution policy (`PSSecurityException`), use `npm.cmd` instead:
->
-> ```powershell
-> npm.cmd --prefix server install
-> npm.cmd --prefix client install
-> ```
+> **Windows PowerShell tip:** If `npm` is blocked by execution policy, use `npm.cmd`.
 
 ### 2. Configure environment variables
 
-Copy `server/.env.example` to `server/.env`:
-
 ```bash
 cp server/.env.example server/.env
+# Optionally for split deployments:
+cp client/.env.example client/.env
 ```
 
-Or in PowerShell:
-
-```powershell
-Copy-Item server\.env.example server\.env
-```
-
-Add your Gemini API key to `server/.env`:
-
-```env
-GEMINI_API_KEY=your_gemini_api_key_here
-PORT=5000
-# Optional override (defaults to gemini-3.5-flash-lite)
-# GEMINI_MODEL=gemini-3.5-flash-lite
-```
-
-`server/.env` is ignored by Git—never commit or share your API key.
+Set `GEMINI_API_KEY` inside `server/.env`. Never expose it in `client/` or commit `.env`.
 
 ---
 
-## Running Both Servers
+## Running Locally
 
-Open two terminals from the repository root:
-
-**Terminal 1 — Backend API (`http://localhost:5000`):**
-
+**Terminal 1 — Backend (`http://localhost:5000`):**
 ```bash
-cd server
-npm run dev
+cd server && npm run dev
 ```
 
-*(Or `npm.cmd --prefix server run dev` in PowerShell.)*
-
-**Terminal 2 — Frontend App (`http://localhost:5173`):**
-
+**Terminal 2 — Frontend (`http://localhost:5173`):**
 ```bash
-cd client
-npm run dev
+cd client && npm run dev
 ```
 
-*(Or `npm.cmd --prefix client run dev` in PowerShell.)*
+Vite automatically proxies `/api/*` to `http://localhost:5000`.
 
-Open **http://localhost:5173** in your browser. Vite automatically proxies `/api/*` requests to `http://localhost:5000`.
+---
 
-### Production build (client)
+## Testing & Verification
 
 ```bash
-cd client
-npm run build
+# Backend evidence, provenance, and mocked API integration tests
+node --test server/evidenceResolver.test.js server/app.test.js
+
+# Frontend editing state and formatter tests
+node --test client/src/utils/editingState.test.js
+
+# Frontend production build
+cd client && npm run build
 ```
+
+---
+
+## Documentation
+
+- [Deployment Guide](docs/DEPLOYMENT.md) — production build, CORS/env vars, and free-tier-compatible hosting options
+- [Demo Guide](docs/DEMO.md) — step-by-step product demonstration and edge cases
 
 ---
 
@@ -127,6 +97,4 @@ npm run build
 | Endpoint | Method | Description |
 | --- | --- | --- |
 | `/api/health` | `GET` | Health check returning `{ status, service, timestamp }` |
-| `/api/analyze` | `POST` | Accepts `{ "requestText": "..." }` (5–5000 chars) and returns a Zod-validated JSON analysis with `confirmed`, `unclear`, `missing`, `brief`, `checklist`, and up to 6 `clientQuestions` |
-
-Errors return clean JSON (`{ "error": "..." }`) with `400` for invalid input and `500` for server/API failures—no API keys or stack traces are exposed.
+| `/api/analyze` | `POST` | Accepts `{ "requestText": "..." }` (≥5 trimmed chars, ≤5000 raw chars) and returns Zod-validated JSON with verified source spans, provenance metadata, `brief`, `checklist`, and `clientQuestions` |

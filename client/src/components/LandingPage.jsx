@@ -1,11 +1,10 @@
 import {
   ArrowRight,
-  CheckCircle2,
   ClipboardList,
   FileSearch,
   MessageSquareText,
-  Sparkles,
 } from 'lucide-react';
+import ClarityEngine3D from './ClarityEngine3D.jsx';
 
 const STEPS = [
   {
@@ -76,80 +75,9 @@ export default function LandingPage({ onStartReview }) {
           </div>
         </div>
 
-        {/* Illustrative document-annotation preview (strictly static & clearly labelled) */}
+        {/* The Clarity Engine — interactive 3D preview (strictly static sample content) */}
         <div className="lg:col-span-6">
-          <div
-            aria-label="Illustrative example of an Infera annotated project request"
-            className="bg-paper border border-border rounded-2xl shadow-elevated overflow-hidden"
-          >
-            <div className="px-5 py-3 border-b border-border bg-canvas/70 flex items-center justify-between gap-2">
-              <span className="font-mono text-[11px] font-medium uppercase tracking-wider text-plum">
-                Illustrative preview
-              </span>
-              <span className="inline-flex items-center gap-1.5 font-mono text-[11px] text-iris-deep bg-iris-soft px-2 py-0.5 rounded">
-                <Sparkles className="w-3 h-3" aria-hidden="true" />
-                Clarify before you commit
-              </span>
-            </div>
-
-            <div className="p-5 sm:p-6 space-y-5">
-              {/* Simulated preserved request */}
-              <div className="space-y-2">
-                <p className="font-mono text-[11px] text-muted">Original client note</p>
-                <div className="rounded-xl border border-border bg-canvas/50 p-4 text-sm sm:text-[15px] leading-relaxed text-plum">
-                  &ldquo;We need a{' '}
-                  <span className="bg-unclear-bg text-unclear-text border-b-2 border-unclear-text/60 px-1 rounded-sm font-medium">
-                    modern
-                  </span>{' '}
-                  <span className="bg-confirmed-bg text-confirmed-text border-b-2 border-confirmed-text/60 px-1 rounded-sm font-medium">
-                    5-page bakery website
-                  </span>{' '}
-                  with online ordering{' '}
-                  <span className="bg-unclear-bg text-unclear-text border-b-2 border-unclear-text/60 px-1 rounded-sm font-medium">
-                    soon
-                  </span>
-                  .&rdquo;
-                </div>
-              </div>
-
-              {/* Simulated structured breakdown */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                <div className="rounded-xl border border-confirmed-text/20 bg-confirmed-bg/60 p-3 space-y-1">
-                  <p className="font-mono text-[10px] uppercase tracking-wider text-confirmed-text font-medium flex items-center gap-1">
-                    <CheckCircle2 className="w-3 h-3" aria-hidden="true" />
-                    Confirmed
-                  </p>
-                  <p className="text-xs font-medium text-plum">5-page bakery website</p>
-                  <p className="text-[11px] text-confirmed-text">Quote verified</p>
-                </div>
-
-                <div className="rounded-xl border border-unclear-text/20 bg-unclear-bg/65 p-3 space-y-1">
-                  <p className="font-mono text-[10px] uppercase tracking-wider text-unclear-text font-medium">
-                    Unclear
-                  </p>
-                  <p className="text-xs font-medium text-plum">&ldquo;modern&rdquo;, &ldquo;soon&rdquo;</p>
-                  <p className="text-[11px] text-unclear-text">Needs definition</p>
-                </div>
-
-                <div className="rounded-xl border border-missing-text/20 bg-missing-bg/65 p-3 space-y-1">
-                  <p className="font-mono text-[10px] uppercase tracking-wider text-missing-text font-medium">
-                    Missing
-                  </p>
-                  <p className="text-xs font-medium text-plum">Budget &amp; target date</p>
-                  <p className="text-[11px] text-missing-text">To be confirmed</p>
-                </div>
-              </div>
-
-              {/* Simulated next action bar */}
-              <div className="pt-3 border-t border-border flex flex-wrap items-center justify-between gap-2 text-xs">
-                <span className="inline-flex items-center gap-1.5 text-muted">
-                  <span className="w-2 h-2 rounded-full bg-coral" aria-hidden="true" />
-                  Ready-to-send client questions &amp; editable brief
-                </span>
-                <span className="font-mono text-[11px] text-iris font-medium">Example only</span>
-              </div>
-            </div>
-          </div>
+          <ClarityEngine3D />
         </div>
       </section>
 

@@ -33,6 +33,114 @@ body {
   color: #211B35;
 }
 
+/* ==================================================
+   Motion & The Clarity Engine 3D Primitives
+   All animations use transform & opacity only.
+   ================================================== */
+
+@keyframes infera-view-enter {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.view-enter {
+  animation: infera-view-enter 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes infera-float-slow {
+  0%, 100% {
+    transform: translate3d(0, 0, var(--layer-z, 28px));
+  }
+  50% {
+    transform: translate3d(0, -6px, var(--layer-z, 28px));
+  }
+}
+
+@keyframes infera-float-alt {
+  0%, 100% {
+    transform: translate3d(0, 0, var(--layer-z, 36px));
+  }
+  50% {
+    transform: translate3d(0, 5px, var(--layer-z, 36px));
+  }
+}
+
+.clarity-perspective {
+  perspective: 1200px;
+}
+
+.clarity-stage {
+  --tilt-x: 0deg;
+  --tilt-y: 0deg;
+  transform-style: preserve-3d;
+  transform: rotateX(var(--tilt-x)) rotateY(var(--tilt-y));
+  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.clarity-layer-back {
+  transform: translate3d(0, 0, -24px);
+}
+
+.clarity-layer-mid {
+  transform: translate3d(0, 0, 0);
+}
+
+.clarity-layer-chip {
+  transform-style: preserve-3d;
+  transform: translate3d(0, 0, var(--layer-z, 28px));
+  transition: transform 480ms cubic-bezier(0.22, 1, 0.36, 1), opacity 320ms ease;
+}
+
+.clarity-stage[data-in-view='true'] .clarity-float-a {
+  animation: infera-float-slow 6.5s ease-in-out infinite;
+}
+
+.clarity-stage[data-in-view='true'] .clarity-float-b {
+  animation: infera-float-alt 7.4s ease-in-out infinite;
+}
+
+@keyframes infera-evidence-sweep {
+  0% {
+    opacity: 0.72;
+    transform: scale(0.985);
+  }
+  45% {
+    opacity: 1;
+    transform: scale(1.01);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.evidence-focus-sweep {
+  animation: infera-evidence-sweep 420ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes infera-check-pop {
+  0% {
+    transform: scale(0.92);
+  }
+  60% {
+    transform: scale(1.08);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.check-pop:checked {
+  animation: infera-check-pop 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -41,5 +149,14 @@ body {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+
+  .clarity-stage {
+    transform: none !important;
+  }
+
+  .clarity-float-a,
+  .clarity-float-b {
+    animation: none !important;
   }
 }

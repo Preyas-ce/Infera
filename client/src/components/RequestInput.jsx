@@ -195,6 +195,27 @@ export default function RequestInput({
           </div>
         )}
 
+        {isLoading && (
+          <div
+            role="status"
+            aria-live="polite"
+            className="bg-paper border border-iris/25 rounded-2xl p-5 shadow-card space-y-3"
+          >
+            <div className="flex items-center gap-2.5 text-sm font-medium text-plum">
+              <Loader2 className="w-4 h-4 text-iris animate-spin shrink-0" aria-hidden="true" />
+              <span>Analysing your request and checking source quotes verbatim&hellip;</span>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5" aria-hidden="true">
+              <div className="h-10 rounded-lg bg-canvas animate-pulse" />
+              <div className="h-10 rounded-lg bg-canvas animate-pulse" />
+              <div className="h-10 rounded-lg bg-canvas animate-pulse" />
+            </div>
+            <p className="text-xs text-muted">
+              This typically takes a few seconds depending on API availability.
+            </p>
+          </div>
+        )}
+
         <div className="pt-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-t border-border">
           <p className="flex items-start gap-2 text-xs text-muted leading-relaxed">
             <ShieldAlert className="w-4 h-4 text-coral shrink-0 mt-0.5" aria-hidden="true" />

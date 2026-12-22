@@ -211,7 +211,9 @@ export default function OriginalRequestCard({
               ? 'ring-2 ring-iris ring-offset-1 ring-offset-paper'
               : 'hover:brightness-95';
 
-            const pulseClasses = isPulsing ? 'outline outline-2 outline-coral' : '';
+            const pulseClasses = isPulsing
+              ? 'outline outline-2 outline-coral evidence-focus-sweep'
+              : '';
 
             return (
               <button

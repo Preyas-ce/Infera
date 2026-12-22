@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import Header from './components/Header.jsx';
 import LandingPage from './components/LandingPage.jsx';
 import RequestInput from './components/RequestInput.jsx';
@@ -12,7 +12,11 @@ import {
   createEditableBriefFromBaseline,
   createEditableChecklistFromBaseline,
   createEditableQuestionsFromBaseline,
+  isBriefDirty,
 } from './utils/editingState.js';
+import { buildApiUrl } from './utils/api.js';
+
+const REQUEST_TIMEOUT_MS = 30000;
 
 export default function App() {
   const [view, setView] = useState('landing'); // 'landing' | 'input' | 'workspace'
@@ -27,6 +31,19 @@ export default function App() {
   const [highlightNonce, setHighlightNonce] = useState(0);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState(null);
+  const [confirmingNewRequest, setConfirmingNewRequest] = useState(false);
+
+  const abortControllerRef = useRef(null);
+  const requestSeqRef = useRef(0);
+
+  // Abort any in-flight request on unmount
+  useEffect(() => {
+    return () => {
+      if (abortControllerRef.current) {
+        abortControllerRef.current.abort();
+      }
+    };
+  }, []);
 
   const checklistBaselineSnapshot = useMemo(
     () => (analysis ? createEditableChecklistFromBaseline(analysis.checklist) : []),
@@ -48,22 +65,55 @@ export default function App() {
     return JSON.stringify(editableQuestions) !== JSON.stringify(questionsBaselineSnapshot);
   }, [analysis, editableQuestions, questionsBaselineSnapshot]);
 
+  const hasAnyEdits = useMemo(
+    () => isBriefDirty(editableBrief) || hasChecklistChanges || hasQuestionChanges,
+    [editableBrief, hasChecklistChanges, hasQuestionChanges]
+  );
+
+  const cancelInFlightRequest = () => {
+    if (abortControllerRef.current) {
+      abortControllerRef.current.abort();
+      abortControllerRef.current = null;
+    }
+    requestSeqRef.current += 1;
+  };
+
   const handleAnalyze = async () => {
     const trimmed = requestText.trim();
     if (trimmed.length < 5) {
       setError('Please enter at least 5 characters to analyse.');
       return;
     }
+    if (requestText.length > 5000) {
+      setError('Request must be at most 5000 characters long.');
+      return;
+    }
+
+    cancelInFlightRequest();
+    const currentSeq = requestSeqRef.current;
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
+
+    let timedOut = false;
+    const timeoutId = setTimeout(() => {
+      timedOut = true;
+      controller.abort();
+    }, REQUEST_TIMEOUT_MS);
 
     setIsLoading(true);
     setError(null);
+    setConfirmingNewRequest(false);
 
     try {
-      const response = await fetch('/api/analyze', {
+      const response = await fetch(buildApiUrl('/api/analyze'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ requestText }),
+        signal: controller.signal,
       });
+
+      // Ignore stale responses if a newer request or reset happened
+      if (currentSeq !== requestSeqRef.current) return;
 
       let payload = null;
       const contentType = response.headers.get('content-type') || '';
@@ -71,13 +121,15 @@ export default function App() {
         payload = await response.json();
       }
 
+      if (currentSeq !== requestSeqRef.current) return;
+
       if (!response.ok) {
         if (payload?.error) {
           throw new Error(payload.error);
         }
         if (response.status >= 502) {
           throw new Error(
-            'Unable to reach the analysis server. Make sure the backend is running on port 5000.'
+            'Unable to reach the analysis server. Make sure the backend is running.'
           );
         }
         throw new Error(`Analysis failed with status ${response.status}. Please try again.`);
@@ -97,6 +149,13 @@ export default function App() {
       setMobileTab('brief');
       setView('workspace');
     } catch (err) {
+      if (currentSeq !== requestSeqRef.current) return;
+      if (err?.name === 'AbortError') {
+        if (timedOut) {
+          setError('The analysis request timed out. Please try again.');
+        }
+        return;
+      }
       if (err instanceof TypeError) {
         setError(
           'Unable to reach the analysis server. Make sure the backend is running on port 5000.'
@@ -105,11 +164,16 @@ export default function App() {
         setError(err.message || 'Something went wrong while analysing the request.');
       }
     } finally {
-      setIsLoading(false);
+      clearTimeout(timeoutId);
+      if (currentSeq === requestSeqRef.current) {
+        abortControllerRef.current = null;
+        setIsLoading(false);
+      }
     }
   };
 
-  const handleReset = () => {
+  const performReset = () => {
+    cancelInFlightRequest();
     setRequestText('');
     setSubmittedText('');
     setAnalysis(null);
@@ -120,15 +184,26 @@ export default function App() {
     setHighlightNonce(0);
     setError(null);
     setIsLoading(false);
+    setConfirmingNewRequest(false);
     setMobileTab('brief');
     setView('input');
   };
 
+  const handleRequestNew = () => {
+    if (view === 'workspace' && hasAnyEdits) {
+      setConfirmingNewRequest(true);
+      return;
+    }
+    performReset();
+  };
+
   const handleGoHome = () => {
+    setConfirmingNewRequest(false);
     setView('landing');
   };
 
   const handleStartReview = () => {
+    setConfirmingNewRequest(false);
     setView(analysis ? 'workspace' : 'input');
   };
 
@@ -161,27 +236,63 @@ export default function App() {
         view={view}
         onGoHome={handleGoHome}
         onStartReview={handleStartReview}
-        onReset={handleReset}
+        onReset={handleRequestNew}
       />
 
+      {confirmingNewRequest && (
+        <div
+          role="alert"
+          className="border-b border-unclear-text/25 bg-unclear-bg/90 px-4 sm:px-6 py-3"
+        >
+          <div className="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-3 text-xs sm:text-sm text-plum">
+            <span>
+              Start a new request? Your current edits to the brief, checklist, or questions will be
+              discarded.
+            </span>
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => setConfirmingNewRequest(false)}
+                className="px-3 py-1.5 rounded-lg border border-border bg-paper text-xs font-medium text-plum hover:border-iris/50 focus:outline-none focus:ring-2 focus:ring-iris"
+              >
+                Keep Working
+              </button>
+              <button
+                type="button"
+                onClick={performReset}
+                className="px-3 py-1.5 rounded-lg border border-missing-text/40 bg-missing-bg text-xs font-medium text-missing-text hover:brightness-95 focus:outline-none focus:ring-2 focus:ring-iris"
+              >
+                Discard &amp; Start New
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       <main className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6">
-        {view === 'landing' && <LandingPage onStartReview={handleStartReview} />}
+        {view === 'landing' && (
+          <div key="view-landing" className="view-enter">
+            <LandingPage onStartReview={handleStartReview} />
+          </div>
+        )}
 
         {view === 'input' && (
-          <RequestInput
-            value={requestText}
-            onChange={(nextValue) => {
-              setRequestText(nextValue);
-              if (error) setError(null);
-            }}
-            onSubmit={handleAnalyze}
-            isLoading={isLoading}
-            error={error}
-          />
+          <div key="view-input" className="view-enter">
+            <RequestInput
+              value={requestText}
+              onChange={(nextValue) => {
+                setRequestText(nextValue);
+                if (error) setError(null);
+              }}
+              onSubmit={handleAnalyze}
+              isLoading={isLoading}
+              error={error}
+            />
+          </div>
         )}
 
         {view === 'workspace' && analysis && (
-          <div className="py-6 sm:py-8 space-y-6">
+          <div key="view-workspace" className="view-enter py-6 sm:py-8 space-y-6">
             <WorkspaceSummaryBar
               confirmedCount={analysis.confirmed?.length || 0}
               unclearCount={analysis.unclear?.length || 0}
@@ -225,7 +336,7 @@ export default function App() {
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-              {/* Left column: Sticky Original Request + Classification */}
+              {/* Left column: Original Request + Classification */}
               <div
                 className={`lg:col-span-5 space-y-5 ${
                   mobileTab === 'source' ? 'block' : 'hidden lg:block'
