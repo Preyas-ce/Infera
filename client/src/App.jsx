@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import Header from './components/Header.jsx';
 import LandingPage from './components/LandingPage.jsx';
 import RequestInput from './components/RequestInput.jsx';
@@ -15,6 +16,7 @@ import {
   isBriefDirty,
 } from './utils/editingState.js';
 import { buildApiUrl } from './utils/api.js';
+import { TRANSITIONS } from './utils/motion.js';
 
 const REQUEST_TIMEOUT_MS = 30000;
 
@@ -231,7 +233,8 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen bg-canvas text-ink flex flex-col overflow-x-clip">
+    <MotionConfig reducedMotion="user">
+      <div className="min-h-screen bg-canvas text-ink flex flex-col overflow-x-clip">
       <Header
         view={view}
         onGoHome={handleGoHome}
@@ -270,29 +273,49 @@ export default function App() {
       )}
 
       <main className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6">
-        {view === 'landing' && (
-          <div key="view-landing" className="view-enter">
-            <LandingPage onStartReview={handleStartReview} />
-          </div>
-        )}
+        <AnimatePresence mode="wait" initial={false}>
+          {view === 'landing' && (
+            <motion.div
+              key="view-landing"
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -6 }}
+              transition={TRANSITIONS.view}
+            >
+              <LandingPage onStartReview={handleStartReview} />
+            </motion.div>
+          )}
 
-        {view === 'input' && (
-          <div key="view-input" className="view-enter">
-            <RequestInput
-              value={requestText}
-              onChange={(nextValue) => {
-                setRequestText(nextValue);
-                if (error) setError(null);
-              }}
-              onSubmit={handleAnalyze}
-              isLoading={isLoading}
-              error={error}
-            />
-          </div>
-        )}
+          {view === 'input' && (
+            <motion.div
+              key="view-input"
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -6 }}
+              transition={TRANSITIONS.view}
+            >
+              <RequestInput
+                value={requestText}
+                onChange={(nextValue) => {
+                  setRequestText(nextValue);
+                  if (error) setError(null);
+                }}
+                onSubmit={handleAnalyze}
+                isLoading={isLoading}
+                error={error}
+              />
+            </motion.div>
+          )}
 
-        {view === 'workspace' && analysis && (
-          <div key="view-workspace" className="view-enter py-6 sm:py-8 space-y-6">
+          {view === 'workspace' && analysis && (
+            <motion.div
+              key="view-workspace"
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -6 }}
+              transition={TRANSITIONS.view}
+              className="py-6 sm:py-8 space-y-6"
+            >
             <WorkspaceSummaryBar
               confirmedCount={analysis.confirmed?.length || 0}
               unclearCount={analysis.unclear?.length || 0}
@@ -389,9 +412,11 @@ export default function App() {
                 />
               </div>
             </div>
-          </div>
-        )}
+            </motion.div>
+          )}
+        </AnimatePresence>
       </main>
     </div>
+    </MotionConfig>
   );
 }

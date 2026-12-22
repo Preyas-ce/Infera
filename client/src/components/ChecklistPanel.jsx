@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { Check, Copy, Pencil, Plus, RotateCcw, Trash2 } from 'lucide-react';
 import { formatChecklistMarkdown } from '../utils/formatters.js';
 import {
@@ -7,6 +8,7 @@ import {
   updateChecklistTaskText,
 } from '../utils/editingState.js';
 import { useCopyFeedback } from '../hooks/useCopyFeedback.js';
+import { LIST_ITEM_VARIANTS, SPRINGS } from '../utils/motion.js';
 
 export default function ChecklistPanel({
   checklist = [],
@@ -17,6 +19,7 @@ export default function ChecklistPanel({
 }) {
   const [editingId, setEditingId] = useState(null);
   const [confirmingReset, setConfirmingReset] = useState(false);
+  const prefersReduced = useReducedMotion();
   const { copiedTarget, copyError, triggerCopy } = useCopyFeedback();
 
   const completedCount = checklist.filter((item) => Boolean(item.completed)).length;
@@ -201,13 +204,23 @@ export default function ChecklistPanel({
         </div>
       ) : (
         <ul className="divide-y divide-border">
-          {checklist.map((item) => {
-            const isEditingItem = editingId === item.id;
-            const linkedConfirmedId = item.linkedConfirmedIds?.[0] || null;
-            const isDowngraded = item.provenanceStatus === 'unverified_downgraded';
+          <AnimatePresence initial={false}>
+            {checklist.map((item) => {
+              const isEditingItem = editingId === item.id;
+              const linkedConfirmedId = item.linkedConfirmedIds?.[0] || null;
+              const isDowngraded = item.provenanceStatus === 'unverified_downgraded';
 
-            return (
-              <li key={item.id} className="px-5 py-3.5 hover:bg-canvas/35 transition-colors">
+              return (
+                <motion.li
+                  key={item.id}
+                  layout={!prefersReduced}
+                  variants={prefersReduced ? undefined : LIST_ITEM_VARIANTS}
+                  initial={prefersReduced ? { opacity: 0 } : 'hidden'}
+                  animate={prefersReduced ? { opacity: 1 } : 'visible'}
+                  exit={prefersReduced ? { opacity: 0 } : 'exit'}
+                  transition={SPRINGS.layout}
+                  className="px-5 py-3.5 hover:bg-canvas/35 transition-colors"
+                >
                 <div className="flex items-start gap-3">
                   <input
                     id={`chk-${item.id}`}
@@ -314,9 +327,10 @@ export default function ChecklistPanel({
                     )}
                   </div>
                 </div>
-              </li>
-            );
-          })}
+                </motion.li>
+              );
+            })}
+          </AnimatePresence>
         </ul>
       )}
     </section>

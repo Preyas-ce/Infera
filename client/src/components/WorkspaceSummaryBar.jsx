@@ -1,4 +1,6 @@
+import { motion, useReducedMotion } from 'motion/react';
 import { useAnimatedCount } from '../hooks/useAnimatedCount.js';
+import { SPRINGS } from '../utils/motion.js';
 
 export default function WorkspaceSummaryBar({
   confirmedCount = 0,
@@ -12,6 +14,38 @@ export default function WorkspaceSummaryBar({
   const animUnclear = useAnimatedCount(unclearCount);
   const animMissing = useAnimatedCount(missingCount);
   const animQuestions = useAnimatedCount(questionCount);
+  const prefersReduced = useReducedMotion();
+
+  const metrics = [
+    {
+      label: 'Confirmed',
+      value: animConfirmed,
+      border: 'border-confirmed-text/20',
+      bg: 'bg-confirmed-bg/50',
+      text: 'text-confirmed-text',
+    },
+    {
+      label: 'Unclear',
+      value: animUnclear,
+      border: 'border-unclear-text/20',
+      bg: 'bg-unclear-bg/55',
+      text: 'text-unclear-text',
+    },
+    {
+      label: 'Missing',
+      value: animMissing,
+      border: 'border-missing-text/20',
+      bg: 'bg-missing-bg/55',
+      text: 'text-missing-text',
+    },
+    {
+      label: 'Questions',
+      value: animQuestions,
+      border: 'border-border',
+      bg: 'bg-iris-soft/60',
+      text: 'text-iris-deep',
+    },
+  ];
 
   return (
     <div className="bg-paper border border-border rounded-2xl px-5 py-4 shadow-card flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
@@ -42,41 +76,26 @@ export default function WorkspaceSummaryBar({
       </div>
 
       <dl className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 shrink-0">
-        <div className="rounded-xl border border-confirmed-text/20 bg-confirmed-bg/50 px-3.5 py-2">
-          <dt className="font-mono text-[10px] uppercase tracking-wider text-confirmed-text">
-            Confirmed
-          </dt>
-          <dd className="text-lg font-semibold text-plum tabular-nums">
-            {animConfirmed}
-          </dd>
-        </div>
-
-        <div className="rounded-xl border border-unclear-text/20 bg-unclear-bg/55 px-3.5 py-2">
-          <dt className="font-mono text-[10px] uppercase tracking-wider text-unclear-text">
-            Unclear
-          </dt>
-          <dd className="text-lg font-semibold text-plum tabular-nums">
-            {animUnclear}
-          </dd>
-        </div>
-
-        <div className="rounded-xl border border-missing-text/20 bg-missing-bg/55 px-3.5 py-2">
-          <dt className="font-mono text-[10px] uppercase tracking-wider text-missing-text">
-            Missing
-          </dt>
-          <dd className="text-lg font-semibold text-plum tabular-nums">
-            {animMissing}
-          </dd>
-        </div>
-
-        <div className="rounded-xl border border-border bg-iris-soft/60 px-3.5 py-2">
-          <dt className="font-mono text-[10px] uppercase tracking-wider text-iris-deep">
-            Questions
-          </dt>
-          <dd className="text-lg font-semibold text-plum tabular-nums">
-            {animQuestions}
-          </dd>
-        </div>
+        {metrics.map((metric, index) => (
+          <motion.div
+            key={metric.label}
+            initial={prefersReduced ? false : { opacity: 0, y: 8, scale: 0.97 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            transition={
+              prefersReduced
+                ? { duration: 0.1 }
+                : { ...SPRINGS.tactile, delay: index * 0.04 }
+            }
+            className={`rounded-xl border ${metric.border} ${metric.bg} px-3.5 py-2`}
+          >
+            <dt className={`font-mono text-[10px] uppercase tracking-wider ${metric.text}`}>
+              {metric.label}
+            </dt>
+            <dd className="text-lg font-semibold text-plum tabular-nums">
+              {metric.value}
+            </dd>
+          </motion.div>
+        ))}
       </dl>
     </div>
   );

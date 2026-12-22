@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { Lock, CheckCircle2, AlertTriangle, X } from 'lucide-react';
 import {
   buildHighlightedSegments,
   isValidVerifiedSpan,
 } from '../utils/highlights.js';
+import { PANEL_COLLAPSE_VARIANTS } from '../utils/motion.js';
 
 const FILTER_OPTIONS = [
   { id: 'all', label: 'All' },
@@ -21,6 +23,7 @@ export default function OriginalRequestCard({
 }) {
   const [filter, setFilter] = useState('all');
   const [focusedId, setFocusedId] = useState(null);
+  const prefersReduced = useReducedMotion();
   const spanRefs = useRef(new Map());
   const pulseTimerRef = useRef(null);
 
@@ -231,12 +234,18 @@ export default function OriginalRequestCard({
           })}
         </p>
 
-        {activeDetails.length > 0 && (
-          <div
-            role="region"
-            aria-label="Selected source evidence details"
-            className="mt-5 p-4 rounded-xl border border-iris/25 bg-iris-soft/50 space-y-2"
-          >
+        <AnimatePresence initial={false}>
+          {activeDetails.length > 0 && (
+            <motion.div
+              key={activeEvidenceId || 'active-evidence'}
+              role="region"
+              aria-label="Selected source evidence details"
+              variants={prefersReduced ? undefined : PANEL_COLLAPSE_VARIANTS}
+              initial={prefersReduced ? { opacity: 0 } : 'hidden'}
+              animate={prefersReduced ? { opacity: 1 } : 'visible'}
+              exit={prefersReduced ? { opacity: 0 } : 'exit'}
+              className="mt-5 p-4 rounded-xl border border-iris/25 bg-iris-soft/50 shadow-card space-y-2"
+            >
             {activeDetails.map((detail) => {
               const isUnclear = detail.kind === 'unclear';
               return (
@@ -294,8 +303,9 @@ export default function OriginalRequestCard({
                 </div>
               );
             })}
-          </div>
-        )}
+            </motion.div>
+          )}
+        </AnimatePresence>
 
         <div className="mt-5 pt-4 border-t border-border space-y-1.5">
           <div className="flex flex-wrap items-center gap-3 text-xs text-muted">

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import {
   ArrowRight,
   ClipboardPaste,
@@ -6,6 +7,7 @@ import {
   ShieldAlert,
   Trash2,
 } from 'lucide-react';
+import { PANEL_COLLAPSE_VARIANTS, SPRINGS, usePointerCapability } from '../utils/motion.js';
 
 const SAMPLE_PRESETS = [
   'Build a modern website quickly.',
@@ -27,6 +29,9 @@ export default function RequestInput({
   error = null,
 }) {
   const [pasteNotice, setPasteNotice] = useState(null);
+  const [isFocused, setIsFocused] = useState(false);
+  const prefersReduced = useReducedMotion();
+  const { isTouch } = usePointerCapability();
   const trimmedLength = value.trim().length;
   const tooShort = value.length > 0 && trimmedLength < 5;
   const tooLong = value.length > 5000;
@@ -91,7 +96,22 @@ export default function RequestInput({
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-5">
-        <div className="bg-paper border border-border rounded-2xl shadow-card overflow-hidden focus-within:border-iris focus-within:ring-2 focus-within:ring-iris/15 transition-all">
+        <motion.div
+          animate={
+            prefersReduced
+              ? undefined
+              : {
+                  y: isFocused ? -2 : 0,
+                  scale: isFocused ? 1.003 : 1,
+                }
+          }
+          transition={SPRINGS.tactile}
+          className={`bg-paper border rounded-2xl overflow-hidden transition-shadow ${
+            isFocused
+              ? 'border-iris ring-2 ring-iris/15 shadow-elevated'
+              : 'border-border shadow-card'
+          }`}
+        >
           <div className="flex flex-wrap items-center justify-between gap-2 px-4 sm:px-5 py-2.5 border-b border-border bg-canvas/60">
             <label
               htmlFor="client-request-input"
@@ -137,6 +157,8 @@ export default function RequestInput({
             id="client-request-input"
             rows={8}
             value={value}
+            onFocus={() => setIsFocused(true)}
+            onBlur={() => setIsFocused(false)}
             onChange={(event) => {
               if (pasteNotice) setPasteNotice(null);
               onChange(event.target.value);
@@ -159,7 +181,7 @@ export default function RequestInput({
                 : 'Minimum 5 characters · maximum 5,000 characters. Original whitespace is preserved.'}
             </span>
           </div>
-        </div>
+        </motion.div>
 
         {pasteNotice && (
           <p role="status" className="text-xs text-muted px-1">
@@ -173,15 +195,18 @@ export default function RequestInput({
           </p>
           <div className="flex flex-wrap gap-2">
             {SAMPLE_PRESETS.map((preset) => (
-              <button
+              <motion.button
                 key={preset}
                 type="button"
                 disabled={isLoading}
                 onClick={() => onChange(preset)}
+                whileHover={!prefersReduced && !isTouch ? { y: -1 } : undefined}
+                whileTap={prefersReduced ? undefined : { scale: 0.985 }}
+                transition={SPRINGS.snappy}
                 className="text-left text-xs sm:text-[13px] leading-snug text-plum bg-paper border border-border rounded-lg px-3.5 py-2 hover:border-iris/50 hover:bg-iris-soft/50 transition-colors disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-iris"
               >
                 &ldquo;{preset}&rdquo;
-              </button>
+              </motion.button>
             ))}
           </div>
         </div>
@@ -195,26 +220,33 @@ export default function RequestInput({
           </div>
         )}
 
-        {isLoading && (
-          <div
-            role="status"
-            aria-live="polite"
-            className="bg-paper border border-iris/25 rounded-2xl p-5 shadow-card space-y-3"
-          >
-            <div className="flex items-center gap-2.5 text-sm font-medium text-plum">
-              <Loader2 className="w-4 h-4 text-iris animate-spin shrink-0" aria-hidden="true" />
-              <span>Analysing your request and checking source quotes verbatim&hellip;</span>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5" aria-hidden="true">
-              <div className="h-10 rounded-lg bg-canvas animate-pulse" />
-              <div className="h-10 rounded-lg bg-canvas animate-pulse" />
-              <div className="h-10 rounded-lg bg-canvas animate-pulse" />
-            </div>
-            <p className="text-xs text-muted">
-              This typically takes a few seconds depending on API availability.
-            </p>
-          </div>
-        )}
+        <AnimatePresence initial={false}>
+          {isLoading && (
+            <motion.div
+              key="loading-status"
+              role="status"
+              aria-live="polite"
+              variants={prefersReduced ? undefined : PANEL_COLLAPSE_VARIANTS}
+              initial={prefersReduced ? { opacity: 0 } : 'hidden'}
+              animate={prefersReduced ? { opacity: 1 } : 'visible'}
+              exit={prefersReduced ? { opacity: 0 } : 'exit'}
+              className="bg-paper border border-iris/25 rounded-2xl p-5 shadow-card space-y-3"
+            >
+              <div className="flex items-center gap-2.5 text-sm font-medium text-plum">
+                <Loader2 className="w-4 h-4 text-iris animate-spin shrink-0" aria-hidden="true" />
+                <span>Analysing your request and checking source quotes verbatim&hellip;</span>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5" aria-hidden="true">
+                <div className="h-10 rounded-lg bg-canvas animate-pulse" />
+                <div className="h-10 rounded-lg bg-canvas animate-pulse" />
+                <div className="h-10 rounded-lg bg-canvas animate-pulse" />
+              </div>
+              <p className="text-xs text-muted">
+                This typically takes a few seconds depending on API availability.
+              </p>
+            </motion.div>
+          )}
+        </AnimatePresence>
 
         <div className="pt-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-t border-border">
           <p className="flex items-start gap-2 text-xs text-muted leading-relaxed">

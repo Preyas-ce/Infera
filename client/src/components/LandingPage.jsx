@@ -1,3 +1,4 @@
+import { motion, useReducedMotion } from 'motion/react';
 import {
   ArrowRight,
   ClipboardList,
@@ -5,6 +6,14 @@ import {
   MessageSquareText,
 } from 'lucide-react';
 import ClarityEngine3D from './ClarityEngine3D.jsx';
+import ScrollStorytelling from './ScrollStorytelling.jsx';
+import {
+  HERO_CONTAINER_VARIANTS,
+  HERO_ITEM_VARIANTS,
+  SPRINGS,
+  VIEWPORT_ONCE,
+  usePointerCapability,
+} from '../utils/motion.js';
 
 const STEPS = [
   {
@@ -31,17 +40,32 @@ const STEPS = [
 ];
 
 export default function LandingPage({ onStartReview }) {
+  const prefersReduced = useReducedMotion();
+  const { isTouch } = usePointerCapability();
+  const allowHoverLift = !prefersReduced && !isTouch;
+
   return (
     <div className="py-10 sm:py-16 lg:py-20 space-y-20 sm:space-y-24">
       {/* Hero */}
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
-        <div className="lg:col-span-6 space-y-6">
-          <p className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-paper border border-border text-xs font-medium text-plum">
+        <motion.div
+          variants={prefersReduced ? undefined : HERO_CONTAINER_VARIANTS}
+          initial={prefersReduced ? false : 'hidden'}
+          animate="visible"
+          className="lg:col-span-6 space-y-6"
+        >
+          <motion.p
+            variants={prefersReduced ? undefined : HERO_ITEM_VARIANTS}
+            className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-paper border border-border text-xs font-medium text-plum shadow-card"
+          >
             <span className="w-2 h-2 rounded-full bg-citrus border border-plum/20" aria-hidden="true" />
             AI suggests. Evidence supports. Humans decide.
-          </p>
+          </motion.p>
 
-          <h1 className="text-4xl sm:text-5xl font-semibold tracking-tight text-plum leading-[1.08]">
+          <motion.h1
+            variants={prefersReduced ? undefined : HERO_ITEM_VARIANTS}
+            className="text-4xl sm:text-5xl font-semibold tracking-tight text-plum leading-[1.08]"
+          >
             Make every project request{' '}
             <span className="relative inline-block">
               <span className="relative z-10">make sense.</span>
@@ -50,36 +74,48 @@ export default function LandingPage({ onStartReview }) {
                 className="absolute inset-x-0 bottom-1 h-3 bg-citrus/75 -z-0 rounded-sm"
               />
             </span>
-          </h1>
+          </motion.h1>
 
-          <p className="text-base sm:text-lg text-muted leading-relaxed max-w-xl">
+          <motion.p
+            variants={prefersReduced ? undefined : HERO_ITEM_VARIANTS}
+            className="text-base sm:text-lg text-muted leading-relaxed max-w-xl"
+          >
             Paste a client&rsquo;s request. Find the gaps. Build a clear, reviewable project brief
             before you commit.
-          </p>
+          </motion.p>
 
-          <div className="flex flex-wrap items-center gap-3 pt-2">
-            <button
+          <motion.div
+            variants={prefersReduced ? undefined : HERO_ITEM_VARIANTS}
+            className="flex flex-wrap items-center gap-3 pt-2"
+          >
+            <motion.button
               type="button"
               onClick={onStartReview}
+              whileHover={allowHoverLift ? { y: -1 } : undefined}
+              whileTap={prefersReduced ? undefined : { scale: 0.985 }}
+              transition={SPRINGS.snappy}
               className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-lg bg-iris text-paper text-sm sm:text-base font-medium hover:bg-iris-deep transition-colors shadow-card focus:outline-none focus:ring-2 focus:ring-iris focus:ring-offset-2"
             >
               Review a project request
               <ArrowRight className="w-4 h-4" aria-hidden="true" />
-            </button>
+            </motion.button>
             <a
               href="#how-it-works"
               className="inline-flex items-center justify-center px-4 py-3 rounded-lg text-sm font-medium text-plum hover:bg-iris-soft/70 transition-colors focus:outline-none focus:ring-2 focus:ring-iris"
             >
               See how it works
             </a>
-          </div>
-        </div>
+          </motion.div>
+        </motion.div>
 
         {/* The Clarity Engine — interactive 3D preview (strictly static sample content) */}
         <div className="lg:col-span-6">
           <ClarityEngine3D />
         </div>
       </section>
+
+      {/* Scroll-driven 3D Storytelling */}
+      <ScrollStorytelling />
 
       {/* How it works */}
       <section id="how-it-works" className="space-y-8 scroll-mt-24">
@@ -93,12 +129,25 @@ export default function LandingPage({ onStartReview }) {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-          {STEPS.map((step) => {
+          {STEPS.map((step, index) => {
             const Icon = step.icon;
             return (
-              <article
+              <motion.article
                 key={step.number}
-                className="bg-paper border border-border rounded-2xl p-6 shadow-card space-y-4"
+                initial={prefersReduced ? false : { opacity: 0, y: 14 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={VIEWPORT_ONCE}
+                transition={
+                  prefersReduced
+                    ? { duration: 0.1 }
+                    : { ...SPRINGS.tactile, delay: index * 0.06 }
+                }
+                whileHover={
+                  allowHoverLift
+                    ? { y: -4, transition: SPRINGS.snappy }
+                    : undefined
+                }
+                className="bg-paper border border-border rounded-2xl p-6 shadow-card hover:shadow-elevated transition-shadow space-y-4"
               >
                 <div className="flex items-center justify-between">
                   <span className="w-10 h-10 rounded-xl bg-iris-soft text-iris flex items-center justify-center">
@@ -110,7 +159,7 @@ export default function LandingPage({ onStartReview }) {
                   <h3 className="text-base font-semibold text-plum">{step.title}</h3>
                   <p className="text-sm text-muted leading-relaxed">{step.description}</p>
                 </div>
-              </article>
+              </motion.article>
             );
           })}
         </div>

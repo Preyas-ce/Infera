@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import {
   ArrowDown,
   ArrowUp,
@@ -20,6 +21,7 @@ import {
   updateQuestionField,
 } from '../utils/editingState.js';
 import { useCopyFeedback } from '../hooks/useCopyFeedback.js';
+import { LIST_ITEM_VARIANTS, SPRINGS } from '../utils/motion.js';
 
 const SUGGESTED_CATEGORIES = [
   'Scope/Pages',
@@ -43,6 +45,7 @@ export default function QuestionsPanel({
 }) {
   const [editingId, setEditingId] = useState(null);
   const [confirmingReset, setConfirmingReset] = useState(false);
+  const prefersReduced = useReducedMotion();
   const { copiedTarget, copyError, triggerCopy } = useCopyFeedback();
 
   const handleFieldChange = (id, field, value) => {
@@ -213,21 +216,33 @@ export default function QuestionsPanel({
         </div>
       ) : (
         <ol className="divide-y divide-border">
-          {questions.map((item, index) => {
-            const isEditingItem = editingId === item.id;
-            const isTopPriority = item.priority === 1 || index === 0;
+          <AnimatePresence initial={false}>
+            {questions.map((item, index) => {
+              const isEditingItem = editingId === item.id;
+              const isTopPriority = item.priority === 1 || index === 0;
 
-            return (
-              <li key={item.id} className="px-5 py-4 flex items-start gap-3">
-                <span
-                  className={`font-mono text-xs font-medium shrink-0 w-7 h-7 rounded-lg flex items-center justify-center tabular-nums ${
-                    isTopPriority
-                      ? 'bg-citrus/80 text-plum'
-                      : 'bg-canvas text-muted border border-border'
-                  }`}
+              return (
+                <motion.li
+                  key={item.id}
+                  layout={!prefersReduced}
+                  variants={prefersReduced ? undefined : LIST_ITEM_VARIANTS}
+                  initial={prefersReduced ? { opacity: 0 } : 'hidden'}
+                  animate={prefersReduced ? { opacity: 1 } : 'visible'}
+                  exit={prefersReduced ? { opacity: 0 } : 'exit'}
+                  transition={SPRINGS.layout}
+                  className="px-5 py-4 flex items-start gap-3"
                 >
-                  {String(index + 1).padStart(2, '0')}
-                </span>
+                  <motion.span
+                    layout={!prefersReduced}
+                    transition={SPRINGS.snappy}
+                    className={`font-mono text-xs font-medium shrink-0 w-7 h-7 rounded-lg flex items-center justify-center tabular-nums transition-colors ${
+                      isTopPriority
+                        ? 'bg-citrus/80 text-plum'
+                        : 'bg-canvas text-muted border border-border'
+                    }`}
+                  >
+                    {String(index + 1).padStart(2, '0')}
+                  </motion.span>
 
                 <div className="flex-1 min-w-0 space-y-2">
                   {isEditingItem ? (
@@ -358,9 +373,10 @@ export default function QuestionsPanel({
                     </>
                   )}
                 </div>
-              </li>
-            );
-          })}
+                </motion.li>
+              );
+            })}
+          </AnimatePresence>
         </ol>
       )}
     </section>
