@@ -14,7 +14,7 @@ export default function RequestInput({
   error = null,
 }) {
   const trimmedLength = value.trim().length;
-  const canSubmit = trimmedLength >= 5 && trimmedLength <= 5000 && !isLoading;
+  const canSubmit = trimmedLength >= 5 && value.length <= 5000 && !isLoading;
 
   const handleSubmit = (event) => {
     event.preventDefault();
@@ -45,7 +45,7 @@ export default function RequestInput({
             </label>
             <span
               className={`font-mono text-[11px] ${
-                trimmedLength > 5000 ? 'text-missing-text' : 'text-muted'
+                value.length > 5000 ? 'text-missing-text' : 'text-muted'
               }`}
             >
               {value.length} / 5000

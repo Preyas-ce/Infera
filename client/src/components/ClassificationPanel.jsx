@@ -1,4 +1,4 @@
-import { CheckCircle2, AlertTriangle, CircleSlash } from 'lucide-react';
+import { CheckCircle2, AlertTriangle, CircleSlash, ShieldAlert } from 'lucide-react';
 
 function SectionCard({
   label,
@@ -16,7 +16,9 @@ function SectionCard({
       <div
         className={`px-5 py-3 border-b border-border flex items-center justify-between gap-3 ${headerBg}`}
       >
-        <div className={`flex items-center gap-2 font-mono text-xs font-medium uppercase tracking-wider ${accentText}`}>
+        <div
+          className={`flex items-center gap-2 font-mono text-xs font-medium uppercase tracking-wider ${accentText}`}
+        >
           <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
           <span>{label}</span>
         </div>
@@ -29,16 +31,43 @@ function SectionCard({
   );
 }
 
+function VerificationBadge({ span, label = 'Quote verified', unverifiedLabel = 'Unverified quote' }) {
+  if (span?.verified) {
+    return (
+      <span className="font-mono text-[11px] text-confirmed-text bg-confirmed-bg border border-confirmed-text/20 rounded px-2 py-0.5">
+        {label}
+      </span>
+    );
+  }
+
+  const reason =
+    span?.status === 'ambiguous'
+      ? 'Multiple matches'
+      : span?.status === 'not_found'
+      ? 'Not found verbatim'
+      : 'Position unverified';
+
+  return (
+    <span className="font-mono text-[11px] text-missing-text bg-missing-bg border border-missing-text/20 rounded px-2 py-0.5">
+      {unverifiedLabel}: {reason}
+    </span>
+  );
+}
+
 export default function ClassificationPanel({
   confirmed = [],
   unclear = [],
   missing = [],
+  activeEvidenceId = null,
+  onSelectEvidence,
 }) {
+  const verifiedConfirmedCount = confirmed.filter((entry) => entry?.evidenceSpan?.verified).length;
+
   return (
     <div className="space-y-5">
       {/* CONFIRMED */}
       <SectionCard
-        label="CONFIRMED"
+        label="Confirmed"
         count={confirmed.length}
         icon={CheckCircle2}
         headerBg="bg-confirmed-bg/70"
@@ -46,25 +75,76 @@ export default function ClassificationPanel({
         accentBorder="border-l-confirmed-text"
       >
         {confirmed.length === 0 ? (
-          <p className="px-5 py-5 text-sm text-muted leading-relaxed">
-            No requirements were stated with enough specificity to mark as confirmed.
-          </p>
+          <div className="px-5 py-5 space-y-2">
+            <p className="text-sm font-medium text-ink leading-relaxed">
+              No confirmed requirements yet.
+            </p>
+            <p className="text-xs text-muted leading-relaxed">
+              Requirements still need clarification before committing to scope or deliverables.
+            </p>
+          </div>
         ) : (
-          confirmed.map((entry, index) => (
-            <div key={`${entry.item}-${index}`} className="px-5 py-4 space-y-2">
-              <p className="text-sm font-semibold text-ink leading-snug">{entry.item}</p>
-              <blockquote className="font-mono text-xs text-confirmed-text bg-confirmed-bg/60 border border-confirmed-text/15 rounded px-2.5 py-1.5 inline-block max-w-full break-words">
-                &ldquo;{entry.evidence}&rdquo;
-              </blockquote>
-              <p className="text-xs text-muted leading-relaxed">{entry.reason}</p>
-            </div>
-          ))
+          <>
+            {verifiedConfirmedCount === 0 && (
+              <div
+                role="alert"
+                className="px-5 py-3 bg-unclear-bg/60 border-b border-unclear-text/20 flex items-start gap-2 text-xs text-unclear-text leading-relaxed"
+              >
+                <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+                <span>
+                  None of these items could be verified verbatim in the original request. Do not
+                  treat them as confirmed without human review.
+                </span>
+              </div>
+            )}
+            {confirmed.map((entry, index) => {
+              const id = entry.id || `confirmed-${index + 1}`;
+              const isSelected = activeEvidenceId === id;
+              const isVerified = Boolean(entry?.evidenceSpan?.verified);
+
+              return (
+                <div
+                  key={id}
+                  className={`transition-colors ${
+                    isSelected ? 'bg-confirmed-bg/35' : 'bg-paper'
+                  }`}
+                >
+                  <button
+                    type="button"
+                    aria-pressed={isSelected}
+                    onClick={() => onSelectEvidence?.(id)}
+                    className="w-full text-left px-5 py-4 space-y-2 hover:bg-canvas/50 transition-colors focus:outline-none focus:ring-2 focus:ring-inset focus:ring-forest"
+                  >
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                      <p className="text-sm font-semibold text-ink leading-snug">{entry.item}</p>
+                      <VerificationBadge span={entry.evidenceSpan} />
+                    </div>
+
+                    <blockquote
+                      className={`font-mono text-xs rounded px-2.5 py-1.5 inline-block max-w-full break-words border ${
+                        isVerified
+                          ? 'text-confirmed-text bg-confirmed-bg/60 border-confirmed-text/20'
+                          : 'text-muted bg-canvas border-border'
+                      }`}
+                    >
+                      &ldquo;{entry.evidence}&rdquo;
+                    </blockquote>
+
+                    <p className="text-xs text-muted leading-relaxed">
+                      <span className="font-medium text-ink/80">AI interpretation:</span>{' '}
+                      {entry.reason}
+                    </p>
+                  </button>
+                </div>
+              );
+            })}
+          </>
         )}
       </SectionCard>
 
       {/* UNCLEAR */}
       <SectionCard
-        label="UNCLEAR"
+        label="Unclear"
         count={unclear.length}
         icon={AlertTriangle}
         headerBg="bg-unclear-bg/80"
@@ -76,25 +156,58 @@ export default function ClassificationPanel({
             No vague or subjective terms were flagged in this request.
           </p>
         ) : (
-          unclear.map((entry, index) => (
-            <div key={`${entry.term}-${index}`} className="px-5 py-4 space-y-2">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="font-mono text-xs font-medium text-unclear-text bg-unclear-bg px-2 py-0.5 rounded">
-                  {entry.term}
-                </span>
+          unclear.map((entry, index) => {
+            const id = entry.id || `unclear-${index + 1}`;
+            const isSelected = activeEvidenceId === id;
+            const termVerified = Boolean(entry?.termSpan?.verified);
+            const evidenceVerified = Boolean(entry?.evidenceSpan?.verified);
+
+            return (
+              <div
+                key={id}
+                className={`transition-colors ${isSelected ? 'bg-unclear-bg/40' : 'bg-paper'}`}
+              >
+                <button
+                  type="button"
+                  aria-pressed={isSelected}
+                  onClick={() => onSelectEvidence?.(id)}
+                  className="w-full text-left px-5 py-4 space-y-2 hover:bg-canvas/50 transition-colors focus:outline-none focus:ring-2 focus:ring-inset focus:ring-forest"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-mono text-xs font-medium text-unclear-text bg-unclear-bg px-2 py-0.5 rounded">
+                      {entry.term}
+                    </span>
+
+                    {termVerified ? (
+                      <VerificationBadge span={entry.termSpan} label="Term located" />
+                    ) : evidenceVerified ? (
+                      <VerificationBadge
+                        span={entry.termSpan}
+                        unverifiedLabel="Quote verified, term"
+                      />
+                    ) : (
+                      <VerificationBadge span={entry.evidenceSpan} />
+                    )}
+                  </div>
+
+                  <blockquote className="font-mono text-xs text-muted bg-canvas border border-border rounded px-2.5 py-1.5 inline-block max-w-full break-words">
+                    &ldquo;{entry.evidence}&rdquo;
+                  </blockquote>
+
+                  <p className="text-xs text-muted leading-relaxed">
+                    <span className="font-medium text-ink/80">AI interpretation:</span>{' '}
+                    {entry.reason}
+                  </p>
+                </button>
               </div>
-              <blockquote className="font-mono text-xs text-muted bg-canvas border border-border rounded px-2.5 py-1.5 inline-block max-w-full break-words">
-                &ldquo;{entry.evidence}&rdquo;
-              </blockquote>
-              <p className="text-xs text-muted leading-relaxed">{entry.reason}</p>
-            </div>
-          ))
+            );
+          })
         )}
       </SectionCard>
 
       {/* MISSING */}
       <SectionCard
-        label="MISSING"
+        label="Missing"
         count={missing.length}
         icon={CircleSlash}
         headerBg="bg-missing-bg/80"
@@ -110,8 +223,8 @@ export default function ClassificationPanel({
             <div key={`${entry.category}-${index}`} className="px-5 py-4 space-y-2">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="text-sm font-semibold text-ink leading-snug">{entry.category}</p>
-                <span className="font-mono text-[11px] text-missing-text bg-missing-bg border border-missing-text/15 rounded px-2 py-0.5">
-                  Absent from request
+                <span className="font-mono text-[11px] text-missing-text bg-missing-bg border border-missing-text/20 rounded px-2 py-0.5">
+                  To be confirmed
                 </span>
               </div>
               <p className="text-xs text-muted leading-relaxed">{entry.reason}</p>

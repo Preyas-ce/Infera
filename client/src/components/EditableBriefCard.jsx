@@ -2,7 +2,12 @@ import { useEffect, useRef, useState } from 'react';
 import { Check, Copy, Pencil, Plus, Trash2 } from 'lucide-react';
 import { copyToClipboard, formatBriefMarkdown } from '../utils/formatters.js';
 
-export default function EditableBriefCard({ brief, onChange }) {
+export default function EditableBriefCard({
+  brief,
+  onChange,
+  meta = null,
+  onSelectEvidence,
+}) {
   const [isEditing, setIsEditing] = useState(false);
   const [copied, setCopied] = useState(false);
   const timerRef = useRef(null);
@@ -14,10 +19,44 @@ export default function EditableBriefCard({ brief, onChange }) {
   }, []);
 
   const overview = brief?.overview ?? '';
+  const overviewStatus = brief?.overviewStatus ?? 'ai_draft_needs_review';
+  const overviewNote = brief?.overviewNote ?? '';
+  const overviewDraft = brief?.overviewDraft ?? null;
   const deliverables = Array.isArray(brief?.confirmedDeliverables)
     ? brief.confirmedDeliverables
     : [];
+  const confirmedDeliverableItems = Array.isArray(brief?.confirmedDeliverableItems)
+    ? brief.confirmedDeliverableItems
+    : [];
+  const unverifiedDeliverableItems = Array.isArray(brief?.unverifiedDeliverableItems)
+    ? brief.unverifiedDeliverableItems
+    : [];
+  const unverifiedSuggestions = Array.isArray(brief?.unverifiedSuggestions)
+    ? brief.unverifiedSuggestions
+    : [];
   const unresolvedNote = brief?.unresolvedNote ?? '';
+  const hasNoVerifiedConfirmed = meta ? meta.verifiedConfirmedCount === 0 : false;
+  const hasPartialUnverified = meta
+    ? meta.verifiedConfirmedCount > 0 &&
+      (meta.unverifiedConfirmedCount > 0 ||
+        (meta.unverifiedDeliverableCount ?? 0) > 0 ||
+        (meta.downgradedChecklistCount ?? 0) > 0)
+    : false;
+
+  const formatUnverifiedReason = (reason) => {
+    switch (reason) {
+      case 'no_supporting_evidence':
+        return 'No supporting source quote';
+      case 'quote_not_found':
+        return 'Quote not found verbatim';
+      case 'ambiguous_quote':
+        return 'Multiple identical quote matches';
+      case 'not_linked_to_confirmed':
+        return 'Not linked to a verified confirmed requirement';
+      default:
+        return 'Source evidence unverified';
+    }
+  };
 
   const handleCopyBrief = async () => {
     try {
@@ -122,11 +161,50 @@ export default function EditableBriefCard({ brief, onChange }) {
       </div>
 
       <div className="p-6 space-y-6">
+        {hasNoVerifiedConfirmed && (
+          <div
+            role="alert"
+            className="rounded-md border border-unclear-text/30 bg-unclear-bg/70 px-4 py-3 text-xs sm:text-sm text-unclear-text leading-relaxed"
+          >
+            <strong>Requirements still need clarification.</strong> No confirmed requirements were
+            verified against exact quotes in the original request. Do not treat unverified items as
+            agreed scope.
+          </div>
+        )}
+
+        {hasPartialUnverified && (
+          <div
+            role="status"
+            className="rounded-md border border-unclear-text/25 bg-unclear-bg/50 px-4 py-3 text-xs text-unclear-text leading-relaxed"
+          >
+            {meta.unverifiedConfirmedCount} proposed confirmed{' '}
+            {meta.unverifiedConfirmedCount === 1 ? 'item could' : 'items could'} not be verified
+            verbatim in the original request. Review carefully before finalizing this brief.
+          </div>
+        )}
+
         {/* Project Overview */}
         <div className="space-y-2">
-          <h2 className="font-mono text-[11px] uppercase tracking-wider text-muted">
-            Project Overview
-          </h2>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="font-mono text-[11px] uppercase tracking-wider text-muted">
+              Project Overview
+            </h2>
+            {!isEditing && (
+              <span
+                className={`font-mono text-[10px] uppercase tracking-wider px-2 py-0.5 rounded ${
+                  overviewStatus === 'ai_draft_from_verified_quotes'
+                    ? 'bg-confirmed-bg text-confirmed-text'
+                    : 'bg-unclear-bg text-unclear-text'
+                }`}
+              >
+                {overviewStatus === 'ai_draft_from_verified_quotes'
+                  ? 'AI draft · verified quotes'
+                  : overviewStatus === 'unverified_no_confirmed_evidence'
+                  ? 'To be confirmed'
+                  : 'AI draft · needs review'}
+              </span>
+            )}
+          </div>
           {isEditing ? (
             <textarea
               rows={3}
@@ -136,9 +214,24 @@ export default function EditableBriefCard({ brief, onChange }) {
               className="w-full p-3 rounded-md border border-border bg-canvas/40 text-sm text-ink leading-relaxed focus:outline-none focus:border-forest resize-y"
             />
           ) : (
-            <p className="text-sm sm:text-[15px] text-ink leading-relaxed whitespace-pre-wrap">
-              {overview || 'To be confirmed.'}
-            </p>
+            <div className="space-y-2">
+              <p className="text-sm sm:text-[15px] text-ink leading-relaxed whitespace-pre-wrap">
+                {overview || 'To be confirmed.'}
+              </p>
+              {overviewNote && (
+                <p className="text-xs text-muted leading-relaxed">{overviewNote}</p>
+              )}
+              {overviewDraft && (
+                <div className="rounded-md border border-border bg-canvas/70 px-3.5 py-2.5 space-y-1">
+                  <p className="font-mono text-[10px] uppercase tracking-wider text-muted">
+                    Withheld AI overview draft (unverified)
+                  </p>
+                  <p className="text-xs text-muted leading-relaxed whitespace-pre-wrap">
+                    {overviewDraft}
+                  </p>
+                </div>
+              )}
+            </div>
           )}
         </div>
 
@@ -191,21 +284,73 @@ export default function EditableBriefCard({ brief, onChange }) {
           ) : deliverables.length === 0 ? (
             <p className="text-sm text-muted">To be confirmed.</p>
           ) : (
-            <ul className="space-y-1.5">
-              {deliverables.map((item, index) => (
-                <li
-                  key={`${item}-${index}`}
-                  className="flex items-start gap-2.5 text-sm text-ink leading-relaxed"
-                >
-                  <span
-                    className="w-1.5 h-1.5 rounded-full bg-confirmed-text mt-2 shrink-0"
-                    aria-hidden="true"
-                  />
-                  <span>{item}</span>
-                </li>
-              ))}
+            <ul className="space-y-2">
+              {deliverables.map((item, index) => {
+                const prov =
+                  confirmedDeliverableItems[index]?.text === item
+                    ? confirmedDeliverableItems[index]
+                    : confirmedDeliverableItems.find((d) => d.text === item);
+                const linkedId = prov?.linkedConfirmedIds?.[0] || null;
+
+                return (
+                  <li
+                    key={prov?.id || `${item}-${index}`}
+                    className="flex items-start gap-2.5 text-sm text-ink leading-relaxed"
+                  >
+                    <span
+                      className="w-1.5 h-1.5 rounded-full bg-confirmed-text mt-2 shrink-0"
+                      aria-hidden="true"
+                    />
+                    <div className="flex-1 min-w-0 space-y-1">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span>{item}</span>
+                        {prov && (
+                          <button
+                            type="button"
+                            onClick={() => linkedId && onSelectEvidence?.(linkedId)}
+                            className="font-mono text-[10px] uppercase tracking-wider text-confirmed-text bg-confirmed-bg border border-confirmed-text/20 rounded px-2 py-0.5 hover:brightness-95 transition-all focus:outline-none focus:ring-2 focus:ring-forest"
+                          >
+                            Evidence-backed
+                          </button>
+                        )}
+                      </div>
+                      {prov?.evidence && (
+                        <p className="font-mono text-[11px] text-muted break-words">
+                          Quote: &ldquo;{prov.evidence}&rdquo;
+                        </p>
+                      )}
+                    </div>
+                  </li>
+                );
+              })}
             </ul>
           )}
+
+          {!isEditing &&
+            (unverifiedDeliverableItems.length > 0 || unverifiedSuggestions.length > 0) && (
+              <div className="mt-4 rounded-md border border-border bg-canvas/70 px-3.5 py-3 space-y-2">
+                <p className="font-mono text-[10px] uppercase tracking-wider text-unclear-text">
+                  Unverified suggestions — human review required (excluded from confirmed brief)
+                </p>
+                <ul className="space-y-2">
+                  {unverifiedDeliverableItems.length > 0
+                    ? unverifiedDeliverableItems.map((entry) => (
+                        <li key={entry.id} className="text-xs text-ink/90 space-y-0.5">
+                          <p className="font-medium">{entry.text}</p>
+                          <p className="text-muted">
+                            {formatUnverifiedReason(entry.unverifiedReason)}
+                            {entry.evidence ? ` · Proposed quote: “${entry.evidence}”` : ''}
+                          </p>
+                        </li>
+                      ))
+                    : unverifiedSuggestions.map((item, index) => (
+                        <li key={`${item}-${index}`} className="text-xs text-muted">
+                          {item}
+                        </li>
+                      ))}
+                </ul>
+              </div>
+            )}
         </div>
 
         {/* Unresolved Fields */}

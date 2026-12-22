@@ -11,6 +11,8 @@ export default function App() {
   const [submittedText, setSubmittedText] = useState('');
   const [analysis, setAnalysis] = useState(null);
   const [editableBrief, setEditableBrief] = useState(null);
+  const [activeEvidenceId, setActiveEvidenceId] = useState(null);
+  const [highlightNonce, setHighlightNonce] = useState(0);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState(null);
 
@@ -55,6 +57,8 @@ export default function App() {
 
       setSubmittedText(requestText);
       setAnalysis(payload);
+      setActiveEvidenceId(null);
+      setHighlightNonce(0);
       setEditableBrief(
         payload.brief ?? {
           overview: '',
@@ -80,8 +84,17 @@ export default function App() {
     setSubmittedText('');
     setAnalysis(null);
     setEditableBrief(null);
+    setActiveEvidenceId(null);
+    setHighlightNonce(0);
     setError(null);
     setIsLoading(false);
+  };
+
+  const handleSelectEvidence = (id) => {
+    setActiveEvidenceId(id);
+    if (id) {
+      setHighlightNonce((n) => n + 1);
+    }
   };
 
   return (
@@ -116,12 +129,18 @@ export default function App() {
               <div className="lg:col-span-5 space-y-5">
                 <OriginalRequestCard
                   requestText={submittedText}
+                  confirmed={analysis.confirmed}
                   unclear={analysis.unclear}
+                  activeEvidenceId={activeEvidenceId}
+                  highlightNonce={highlightNonce}
+                  onSelectEvidence={handleSelectEvidence}
                 />
                 <ClassificationPanel
                   confirmed={analysis.confirmed}
                   unclear={analysis.unclear}
                   missing={analysis.missing}
+                  activeEvidenceId={activeEvidenceId}
+                  onSelectEvidence={handleSelectEvidence}
                 />
               </div>
 
@@ -130,11 +149,14 @@ export default function App() {
                 <EditableBriefCard
                   brief={editableBrief}
                   onChange={setEditableBrief}
+                  meta={analysis.meta}
+                  onSelectEvidence={handleSelectEvidence}
                 />
                 <NextActionsPanel
                   brief={editableBrief}
                   checklist={analysis.checklist}
                   clientQuestions={analysis.clientQuestions}
+                  onSelectEvidence={handleSelectEvidence}
                 />
               </div>
             </div>

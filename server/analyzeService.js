@@ -1,5 +1,9 @@
 import { GoogleGenAI, Type } from '@google/genai';
-import { analysisResponseSchema } from './schema.js';
+import {
+  analysisResponseSchema,
+  geminiAnalysisResponseSchema,
+} from './schema.js';
+import { resolveAnalysisEvidence } from './evidenceResolver.js';
 
 const FALLBACK_MODELS = ['gemini-3.5-flash-lite', 'gemini-flash-lite-latest', 'gemini-3.5-flash'];
 
@@ -10,8 +14,8 @@ Follow these rules without exception:
 2. "confirmed": Include ONLY facts explicitly stated in the client's text. Every entry must include an exact verbatim quote from the request in "evidence" and explain why it is unambiguously confirmed in "reason".
 3. "unclear": Flag every subjective, vague, or unmeasurable word or phrase (such as "modern", "quickly", "simple", "good", "clean", "fast", "soon", "nice", "user-friendly", "professional"). Put the exact verbatim substring from the client's text in "term" so the UI can highlight it directly, the exact surrounding phrase/sentence from the text in "evidence", and why it needs clarification in "reason".
 4. "missing": List critical absent project details (such as Scope/Pages, Target Audience, Features, Deadline, Content Ownership, Budget, Definition of Done) without fabricating quotes.
-5. "brief": Summarize ONLY confirmed details in "overview" and "confirmedDeliverables". In "unresolvedNote", explicitly state "To be confirmed" for unresolved scope, deliverables, dates, and constraints.
-6. "checklist": Create actionable project items with sequential string IDs (e.g., "chk-1", "chk-2") and status strictly set to "confirmed" (explicitly stated and clear) or "needs_clarification" (unclear or missing).
+5. "brief": Summarize ONLY confirmed details in "overview". For "confirmedDeliverables", return objects with { "text", "evidence" } where "evidence" is the EXACT verbatim quote from the client request that matches a confirmed item (do not include deliverables without a verbatim quote). In "unresolvedNote", explicitly state "To be confirmed" for unresolved scope, deliverables, dates, and constraints.
+6. "checklist": Create actionable project items with sequential string IDs (e.g., "chk-1", "chk-2"), status strictly set to "confirmed" (explicitly stated and clear) or "needs_clarification" (unclear or missing), and "evidence" set to the exact verbatim quote from the client request for confirmed items (or null when no quote supports it).
 7. "clientQuestions": Return at most 6 prioritized clarification questions (priority 1 = highest), each mapped to a clear category.
 
 Return strictly valid JSON matching the provided schema.`;
@@ -83,8 +87,20 @@ const RESPONSE_SCHEMA = {
         },
         confirmedDeliverables: {
           type: Type.ARRAY,
-          description: 'List of explicitly confirmed deliverables only.',
-          items: { type: Type.STRING },
+          description:
+            'List of explicitly confirmed deliverables only, each paired with its exact verbatim supporting quote.',
+          items: {
+            type: Type.OBJECT,
+            properties: {
+              text: { type: Type.STRING, description: 'Concise confirmed deliverable.' },
+              evidence: {
+                type: Type.STRING,
+                description:
+                  'Exact verbatim quote from the client request supporting this deliverable.',
+              },
+            },
+            required: ['text', 'evidence'],
+          },
         },
         unresolvedNote: {
           type: Type.STRING,
@@ -106,6 +122,12 @@ const RESPONSE_SCHEMA = {
             type: Type.STRING,
             enum: ['confirmed', 'needs_clarification'],
             description: 'Whether the item is confirmed or needs clarification.',
+          },
+          evidence: {
+            type: Type.STRING,
+            nullable: true,
+            description:
+              'Exact verbatim quote from the client request supporting a confirmed checklist item, or null if not supported verbatim.',
           },
         },
         required: ['id', 'task', 'status'],
@@ -242,10 +264,16 @@ export async function analyzeClientRequest(requestText) {
     throw new AnalysisResponseError('Model returned invalid JSON.');
   }
 
-  const validation = analysisResponseSchema.safeParse(parsedJson);
+  const validation = geminiAnalysisResponseSchema.safeParse(parsedJson);
   if (!validation.success) {
     throw new AnalysisResponseError('Model output did not match the expected analysis schema.');
   }
 
-  return validation.data;
+  const enriched = resolveAnalysisEvidence(requestText, validation.data);
+  const enrichedValidation = analysisResponseSchema.safeParse(enriched);
+  if (!enrichedValidation.success) {
+    throw new AnalysisResponseError('Resolved analysis output failed schema validation.');
+  }
+
+  return enrichedValidation.data;
 }

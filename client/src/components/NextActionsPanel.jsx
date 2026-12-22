@@ -7,7 +7,12 @@ import {
   sortQuestionsByPriority,
 } from '../utils/formatters.js';
 
-export default function NextActionsPanel({ brief, checklist = [], clientQuestions = [] }) {
+export default function NextActionsPanel({
+  brief,
+  checklist = [],
+  clientQuestions = [],
+  onSelectEvidence,
+}) {
   const [checkedIds, setCheckedIds] = useState({});
   const [copiedTarget, setCopiedTarget] = useState(null);
   const timerRef = useRef(null);
@@ -67,35 +72,64 @@ export default function NextActionsPanel({ brief, checklist = [], clientQuestion
             {checklist.map((item) => {
               const isChecked = Boolean(checkedIds[item.id]);
               const isConfirmed = item.status === 'confirmed';
+              const isDowngraded = item.provenanceStatus === 'unverified_downgraded';
+              const linkedConfirmedId = item.linkedConfirmedIds?.[0] || null;
 
               return (
                 <li key={item.id}>
-                  <label className="flex items-start gap-3 px-5 py-3.5 cursor-pointer hover:bg-canvas/40 transition-colors">
+                  <div className="flex items-start gap-3 px-5 py-3.5 hover:bg-canvas/40 transition-colors">
                     <input
+                      id={`chk-${item.id}`}
                       type="checkbox"
                       checked={isChecked}
                       onChange={() => toggleItem(item.id)}
                       className="mt-1 h-4 w-4 rounded border-border accent-forest shrink-0 cursor-pointer"
                     />
-                    <div className="flex-1 min-w-0 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2">
-                      <span
-                        className={`text-sm leading-relaxed transition-colors ${
-                          isChecked ? 'line-through text-muted' : 'text-ink'
-                        }`}
-                      >
-                        {item.task}
-                      </span>
-                      <span
-                        className={`font-mono text-[10px] uppercase tracking-wider px-2 py-0.5 rounded shrink-0 self-start ${
-                          isConfirmed
-                            ? 'bg-confirmed-bg text-confirmed-text'
-                            : 'bg-unclear-bg text-unclear-text'
-                        }`}
-                      >
-                        {isConfirmed ? 'Confirmed' : 'Needs clarification'}
-                      </span>
+                    <div className="flex-1 min-w-0 space-y-1.5">
+                      <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2">
+                        <label
+                          htmlFor={`chk-${item.id}`}
+                          className={`text-sm leading-relaxed cursor-pointer transition-colors ${
+                            isChecked ? 'line-through text-muted' : 'text-ink'
+                          }`}
+                        >
+                          {item.task}
+                        </label>
+                        <span
+                          className={`font-mono text-[10px] uppercase tracking-wider px-2 py-0.5 rounded shrink-0 self-start ${
+                            isConfirmed
+                              ? 'bg-confirmed-bg text-confirmed-text'
+                              : isDowngraded
+                              ? 'bg-missing-bg text-missing-text'
+                              : 'bg-unclear-bg text-unclear-text'
+                          }`}
+                        >
+                          {isConfirmed
+                            ? 'Confirmed · quote-backed'
+                            : isDowngraded
+                            ? 'Needs clarification · unverified'
+                            : 'Needs clarification'}
+                        </span>
+                      </div>
+
+                      {isConfirmed && linkedConfirmedId && onSelectEvidence && (
+                        <button
+                          type="button"
+                          onClick={() => onSelectEvidence(linkedConfirmedId)}
+                          className="font-mono text-[11px] text-confirmed-text underline underline-offset-2 hover:brightness-90 focus:outline-none focus:ring-2 focus:ring-forest rounded"
+                        >
+                          View supporting quote
+                        </button>
+                      )}
+
+                      {isDowngraded && (
+                        <p className="text-xs text-muted leading-relaxed">
+                          AI marked this confirmed, but supporting evidence could not be verified
+                          verbatim. Review before committing.
+                        </p>
+                      )}
                     </div>
-                  </label>
+                  </div>
                 </li>
               );
             })}
