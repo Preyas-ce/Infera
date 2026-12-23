@@ -1,0 +1,664 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --color-plum: #211B35;
+  --color-iris: #6652D9;
+  --color-iris-deep: #4D3BB3;
+  --color-citrus: #D9ED79;
+  --color-coral: #FF786B;
+
+  --color-canvas: #F5F3FB;
+  --color-paper: #FFFFFF;
+  --color-border: #E6E1F0;
+  --color-ink: #211B35;
+  --color-muted: #625B73;
+
+  --color-confirmed-bg: #E3F4ED;
+  --color-confirmed-text: #1C705A;
+  --color-unclear-bg: #FFF1D9;
+  --color-unclear-text: #86520A;
+  --color-missing-bg: #FBE8EC;
+  --color-missing-text: #A33D50;
+}
+
+body {
+  background-color: var(--color-canvas);
+  color: var(--color-ink);
+}
+
+::selection {
+  background-color: rgba(102, 82, 217, 0.18);
+  color: #211B35;
+}
+
+/* ==================================================
+   The Clarity Engine — 3D Perspective & Prism Core
+   All animations use GPU-friendly transform & opacity.
+   ================================================== */
+
+.clarity-perspective {
+  perspective: 1200px;
+}
+
+.clarity-stage-motion {
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
+/* Central violet crystal prism */
+.clarity-prism-root {
+  position: relative;
+  width: 84px;
+  height: 84px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  perspective: 520px;
+  transform-style: preserve-3d;
+}
+
+.clarity-prism-aura {
+  position: absolute;
+  inset: -14px;
+  border-radius: 9999px;
+  background: radial-gradient(
+    circle,
+    rgba(102, 82, 217, 0.34) 0%,
+    rgba(217, 237, 121, 0.16) 44%,
+    rgba(102, 82, 217, 0) 72%
+  );
+  filter: blur(8px);
+}
+
+.clarity-orbit {
+  position: absolute;
+  border-radius: 9999px;
+  transform-style: preserve-3d;
+}
+
+.clarity-orbit-outer {
+  width: 82px;
+  height: 82px;
+  border: 1px solid rgba(102, 82, 217, 0.34);
+  transform: rotateX(70deg) rotateY(18deg);
+}
+
+.clarity-orbit-inner {
+  width: 62px;
+  height: 62px;
+  border: 1px dashed rgba(77, 59, 179, 0.38);
+  transform: rotateX(68deg) rotateY(-24deg);
+}
+
+.clarity-orbit-dot {
+  position: absolute;
+  border-radius: 9999px;
+  box-shadow: 0 0 8px rgba(33, 27, 53, 0.18);
+}
+
+.clarity-orbit-dot-citrus {
+  width: 8px;
+  height: 8px;
+  top: -4px;
+  left: 50%;
+  margin-left: -4px;
+  background-color: var(--color-citrus);
+  border: 1px solid rgba(33, 27, 53, 0.28);
+}
+
+.clarity-orbit-dot-coral {
+  width: 6px;
+  height: 6px;
+  bottom: -3px;
+  right: 12px;
+  background-color: var(--color-coral);
+}
+
+.clarity-prism-assembly {
+  width: 34px;
+  height: 34px;
+  transform-style: preserve-3d;
+}
+
+.clarity-prism-spin {
+  position: relative;
+  width: 34px;
+  height: 34px;
+  transform-style: preserve-3d;
+  transform: rotateX(-24deg) rotateY(36deg);
+}
+
+.clarity-prism-face {
+  position: absolute;
+  width: 34px;
+  height: 34px;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.52);
+  background: linear-gradient(
+    135deg,
+    rgba(239, 235, 253, 0.72) 0%,
+    rgba(102, 82, 217, 0.58) 52%,
+    rgba(77, 59, 179, 0.68) 100%
+  );
+  box-shadow: inset 0 0 12px rgba(255, 255, 255, 0.35);
+}
+
+.clarity-prism-front  { transform: translateZ(17px); }
+.clarity-prism-back   { transform: rotateY(180deg) translateZ(17px); }
+.clarity-prism-right  { transform: rotateY(90deg) translateZ(17px); }
+.clarity-prism-left   { transform: rotateY(-90deg) translateZ(17px); }
+.clarity-prism-top    {
+  transform: rotateX(90deg) translateZ(17px);
+  background: linear-gradient(
+    135deg,
+    rgba(217, 237, 121, 0.45) 0%,
+    rgba(239, 235, 253, 0.78) 60%,
+    rgba(102, 82, 217, 0.55) 100%
+  );
+}
+.clarity-prism-bottom {
+  transform: rotateX(-90deg) translateZ(17px);
+  background: rgba(33, 27, 53, 0.55);
+}
+
+.clarity-prism-core {
+  position: absolute;
+  inset: 9px;
+  border-radius: 4px;
+  background: radial-gradient(circle, #D9ED79 0%, rgba(102, 82, 217, 0.9) 75%);
+  box-shadow: 0 0 14px rgba(217, 237, 121, 0.55);
+  transform: rotateZ(45deg);
+}
+
+@keyframes infera-prism-rotate {
+  0% {
+    transform: rotateX(-24deg) rotateY(0deg);
+  }
+  100% {
+    transform: rotateX(-24deg) rotateY(360deg);
+  }
+}
+
+@keyframes infera-orbit-spin-a {
+  0% {
+    transform: rotateX(70deg) rotateY(18deg) rotateZ(0deg);
+  }
+  100% {
+    transform: rotateX(70deg) rotateY(18deg) rotateZ(360deg);
+  }
+}
+
+@keyframes infera-orbit-spin-b {
+  0% {
+    transform: rotateX(68deg) rotateY(-24deg) rotateZ(360deg);
+  }
+  100% {
+    transform: rotateX(68deg) rotateY(-24deg) rotateZ(0deg);
+  }
+}
+
+.clarity-prism-root[data-idle='true'] .clarity-prism-spin {
+  animation: infera-prism-rotate 18s linear infinite;
+}
+
+.clarity-prism-root[data-idle='true'] .clarity-orbit-outer {
+  animation: infera-orbit-spin-a 14s linear infinite;
+}
+
+.clarity-prism-root[data-idle='true'] .clarity-orbit-inner {
+  animation: infera-orbit-spin-b 11s linear infinite;
+}
+
+/* Evidence highlight sweep in workspace */
+@keyframes infera-evidence-sweep {
+  0% {
+    opacity: 0.72;
+    transform: scale(0.985);
+  }
+  45% {
+    opacity: 1;
+    transform: scale(1.01);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.evidence-focus-sweep {
+  animation: infera-evidence-sweep 420ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Tactile checkbox pop */
+@keyframes infera-check-pop {
+  0% {
+    transform: scale(0.9);
+  }
+  55% {
+    transform: scale(1.1);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.check-pop:checked {
+  animation: infera-check-pop 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Reduced-motion safety net */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .clarity-prism-root .clarity-prism-spin,
+  .clarity-prism-root .clarity-orbit-outer,
+  .clarity-prism-root .clarity-orbit-inner,
+  .ambient-aurora,
+  .ambient-particle,
+  .clari-float-wrap,
+  .clari-shadow,
+  .clari-eye,
+  .clari-hand-wave {
+    animation: none !important;
+  }
+}
+
+/* ==================================================
+   Ambient Atmospheric Background System
+   Lightweight gradients, subtle aurora, low-opacity dots.
+   ================================================== */
+
+.ambient-gradient-base {
+  background:
+    radial-gradient(62% 52% at 14% 12%, rgba(102, 82, 217, 0.14) 0%, rgba(245, 243, 251, 0) 68%),
+    radial-gradient(48% 48% at 88% 18%, rgba(239, 235, 253, 0.95) 0%, rgba(102, 82, 217, 0.08) 42%, rgba(245, 243, 251, 0) 72%),
+    radial-gradient(42% 38% at 10% 88%, rgba(217, 237, 121, 0.16) 0%, rgba(245, 243, 251, 0) 68%),
+    radial-gradient(45% 42% at 86% 86%, rgba(255, 120, 107, 0.07) 0%, rgba(245, 243, 251, 0) 70%);
+}
+
+.ambient-aurora {
+  background:
+    radial-gradient(36% 28% at 32% 24%, rgba(102, 82, 217, 0.09) 0%, transparent 70%),
+    radial-gradient(32% 26% at 74% 34%, rgba(217, 237, 121, 0.11) 0%, transparent 72%),
+    radial-gradient(34% 28% at 54% 76%, rgba(77, 59, 179, 0.07) 0%, transparent 70%);
+  filter: blur(42px);
+  animation: infera-aurora-drift 22s ease-in-out infinite alternate;
+  will-change: transform, opacity;
+}
+
+@keyframes infera-aurora-drift {
+  0% {
+    transform: translate3d(-1.5%, -1%, 0) scale(1);
+    opacity: 0.78;
+  }
+  100% {
+    transform: translate3d(1.5%, 1.5%, 0) scale(1.04);
+    opacity: 1;
+  }
+}
+
+.ambient-particle {
+  animation-name: infera-particle-float;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+  will-change: transform, opacity;
+}
+
+@keyframes infera-particle-float {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+    opacity: 0.45;
+  }
+  50% {
+    transform: translate3d(0, -14px, 0);
+    opacity: 0.85;
+  }
+}
+
+/* ==================================================
+   Clari — 3D Floating Robot Mascot (Pure CSS + Motion)
+   Translucent violet shell, plum visor, glowing citrus eyes.
+   ================================================== */
+
+.clari-root {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  perspective: 420px;
+}
+
+.clari-size-hero {
+  width: 68px;
+  height: 76px;
+}
+
+.clari-size-workspace {
+  width: 50px;
+  height: 54px;
+}
+
+.clari-size-compact {
+  width: 44px;
+  height: 48px;
+}
+
+.clari-float-wrap {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transform-style: preserve-3d;
+}
+
+.clari-root[data-idle='true'] .clari-float-wrap {
+  animation: infera-clari-float 4.6s ease-in-out infinite;
+}
+
+@keyframes infera-clari-float {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -5px, 0);
+  }
+}
+
+.clari-antenna-stem {
+  position: relative;
+  width: 2px;
+  height: 8px;
+  background: linear-gradient(to top, rgba(102, 82, 217, 0.7), rgba(102, 82, 217, 0.25));
+  border-radius: 9999px;
+  margin-bottom: -1px;
+}
+
+.clari-size-compact .clari-antenna-stem,
+.clari-size-workspace .clari-antenna-stem {
+  height: 6px;
+}
+
+.clari-antenna-tip {
+  position: absolute;
+  top: -5px;
+  left: 50%;
+  width: 7px;
+  height: 7px;
+  margin-left: -3.5px;
+  border-radius: 9999px;
+  background: radial-gradient(circle at 35% 35%, #FFFFFF 0%, #D9ED79 45%, #B8D444 100%);
+  box-shadow: 0 0 8px rgba(217, 237, 121, 0.85);
+}
+
+.clari-size-compact .clari-antenna-tip,
+.clari-size-workspace .clari-antenna-tip {
+  width: 5px;
+  height: 5px;
+  top: -4px;
+  margin-left: -2.5px;
+}
+
+.clari-head {
+  position: relative;
+  width: 56px;
+  height: 44px;
+  border-radius: 18px 18px 16px 16px;
+  border: 1.5px solid rgba(255, 255, 255, 0.82);
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.92) 0%,
+    rgba(232, 224, 252, 0.88) 42%,
+    rgba(138, 120, 232, 0.72) 100%
+  );
+  box-shadow:
+    inset 0 2px 6px rgba(255, 255, 255, 0.9),
+    inset 0 -5px 10px rgba(77, 59, 179, 0.25),
+    0 10px 20px -10px rgba(33, 27, 53, 0.32);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px;
+}
+
+.clari-size-workspace .clari-head {
+  width: 44px;
+  height: 35px;
+  border-radius: 14px 14px 12px 12px;
+  padding: 4.5px;
+}
+
+.clari-size-compact .clari-head {
+  width: 39px;
+  height: 31px;
+  border-radius: 13px 13px 11px 11px;
+  padding: 4px;
+}
+
+.clari-shell-highlight {
+  position: absolute;
+  top: 4px;
+  left: 10px;
+  right: 10px;
+  height: 5px;
+  border-radius: 9999px;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, 0.88), rgba(255, 255, 255, 0));
+  pointer-events: none;
+}
+
+.clari-pod {
+  position: absolute;
+  top: 50%;
+  width: 6px;
+  height: 16px;
+  margin-top: -8px;
+  border-radius: 9999px;
+  background: linear-gradient(180deg, #6652D9 0%, #4D3BB3 100%);
+  box-shadow: inset 0 1px 2px rgba(217, 237, 121, 0.65);
+}
+
+.clari-size-compact .clari-pod,
+.clari-size-workspace .clari-pod {
+  width: 4.5px;
+  height: 12px;
+  margin-top: -6px;
+}
+
+.clari-pod-left {
+  left: -4px;
+}
+
+.clari-pod-right {
+  right: -4px;
+}
+
+.clari-visor {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: 11px;
+  background: linear-gradient(160deg, #2D2547 0%, #211B35 65%, #161226 100%);
+  box-shadow:
+    inset 0 2px 5px rgba(0, 0, 0, 0.45),
+    0 1px 0 rgba(255, 255, 255, 0.4);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  overflow: hidden;
+}
+
+.clari-size-compact .clari-visor,
+.clari-size-workspace .clari-visor {
+  border-radius: 8.5px;
+  gap: 3px;
+}
+
+.clari-visor-sheen {
+  position: absolute;
+  top: -40%;
+  left: -20%;
+  width: 75%;
+  height: 120%;
+  background: linear-gradient(125deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0) 65%);
+  pointer-events: none;
+}
+
+.clari-eyes {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.clari-size-workspace .clari-eyes {
+  gap: 7px;
+}
+
+.clari-size-compact .clari-eyes {
+  gap: 6px;
+}
+
+.clari-eye {
+  width: 7px;
+  height: 9px;
+  border-radius: 9999px;
+  background: radial-gradient(circle at 40% 35%, #FFFFFF 0%, #D9ED79 58%, #A8C938 100%);
+  box-shadow: 0 0 8px rgba(217, 237, 121, 0.72);
+  transform-origin: center;
+}
+
+.clari-size-workspace .clari-eye {
+  width: 5.5px;
+  height: 7px;
+}
+
+.clari-size-compact .clari-eye {
+  width: 5px;
+  height: 6.5px;
+}
+
+.clari-root[data-idle='true'] .clari-eye {
+  animation: infera-clari-blink 5.6s ease-in-out infinite;
+}
+
+@keyframes infera-clari-blink {
+  0%, 92%, 100% {
+    transform: scaleY(1);
+  }
+  95% {
+    transform: scaleY(0.12);
+  }
+}
+
+.clari-smile {
+  width: 10px;
+  height: 4px;
+  border-bottom: 1.5px solid rgba(217, 237, 121, 0.85);
+  border-radius: 0 0 9999px 9999px;
+}
+
+.clari-size-compact .clari-smile,
+.clari-size-workspace .clari-smile {
+  width: 8px;
+  height: 3px;
+  border-bottom-width: 1.25px;
+}
+
+.clari-hand {
+  position: absolute;
+  right: -10px;
+  bottom: 2px;
+  width: 10px;
+  height: 15px;
+  border-radius: 9999px;
+  border: 1px solid rgba(255, 255, 255, 0.8);
+  background: linear-gradient(160deg, #EFEBFD 0%, #6652D9 100%);
+  box-shadow: 0 4px 10px -4px rgba(33, 27, 53, 0.35);
+  transform-origin: 50% 85%;
+  transform: rotate(18deg);
+}
+
+.clari-size-workspace .clari-hand {
+  right: -7px;
+  bottom: 1px;
+  width: 7px;
+  height: 11px;
+}
+
+.clari-root[data-idle='true'] .clari-hand-wave {
+  animation: infera-clari-wave 4.2s ease-in-out infinite;
+}
+
+@keyframes infera-clari-wave {
+  0%, 62%, 100% {
+    transform: rotate(18deg);
+  }
+  70% {
+    transform: rotate(36deg);
+  }
+  78% {
+    transform: rotate(8deg);
+  }
+  86% {
+    transform: rotate(30deg);
+  }
+}
+
+.clari-shadow {
+  width: 36px;
+  height: 6px;
+  margin-top: 6px;
+  border-radius: 9999px;
+  background: radial-gradient(ellipse at center, rgba(33, 27, 53, 0.2) 0%, rgba(33, 27, 53, 0) 72%);
+}
+
+.clari-size-workspace .clari-shadow,
+.clari-size-compact .clari-shadow {
+  width: 26px;
+  height: 4.5px;
+  margin-top: 4px;
+}
+
+/* ==================================================
+   Print Stylesheet — Clean PDF Export via Browser Print
+   ================================================== */
+@media print {
+  body {
+    background: #FFFFFF !important;
+    color: #211B35 !important;
+  }
+
+  .ambient-bg,
+  .no-print,
+  header {
+    display: none !important;
+  }
+
+  main {
+    max-width: 100% !important;
+    padding: 0 !important;
+  }
+
+  section,
+  article {
+    break-inside: avoid;
+    box-shadow: none !important;
+    border-color: #D5CEE6 !important;
+  }
+
+  /* Ensure both columns print visibly even if mobile tab hid one */
+  .hidden.lg\:block {
+    display: block !important;
+  }
+}
