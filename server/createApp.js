@@ -38,8 +38,8 @@ function createCorsOptions(rawOrigins = process.env.CORS_ORIGIN) {
   };
 }
 
-export function createApp({ analyzeFn = analyzeClientRequest, corsOrigin } = {}) {
-  const app = express();
+export function createApp({ analyzeFn = analyzeClientRequest, corsOrigin, expressApp } = {}) {
+  const app = expressApp ?? express();
 
   app.disable('x-powered-by');
   app.use((_req, res, next) => {

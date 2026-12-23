@@ -1,11 +1,12 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import dotenv from 'dotenv';
+import express from 'express';
 import { createApp } from './createApp.js';
 
 dotenv.config();
 
-const app = createApp();
+const app = createApp({ expressApp: express() });
 
 // Start a local HTTP listener only when run directly outside Vercel Functions.
 // When deployed on Vercel, the platform imports this default export directly.
