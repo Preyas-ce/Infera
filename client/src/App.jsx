@@ -1,9 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import Header from './components/Header.jsx';
+import AmbientBackground from './components/AmbientBackground.jsx';
+import ClarityCompanion from './components/ClarityCompanion.jsx';
 import LandingPage from './components/LandingPage.jsx';
 import RequestInput from './components/RequestInput.jsx';
 import WorkspaceSummaryBar from './components/WorkspaceSummaryBar.jsx';
+import ClarifyFirstPanel from './components/ClarifyFirstPanel.jsx';
 import OriginalRequestCard from './components/OriginalRequestCard.jsx';
 import ClassificationPanel from './components/ClassificationPanel.jsx';
 import EditableBriefCard from './components/EditableBriefCard.jsx';
@@ -17,6 +20,10 @@ import {
 } from './utils/editingState.js';
 import { buildApiUrl } from './utils/api.js';
 import { TRANSITIONS } from './utils/motion.js';
+import {
+  downloadMarkdownFile,
+  formatBriefAndQuestions,
+} from './utils/formatters.js';
 
 const REQUEST_TIMEOUT_MS = 30000;
 
@@ -34,6 +41,7 @@ export default function App() {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState(null);
   const [confirmingNewRequest, setConfirmingNewRequest] = useState(false);
+  const [clariVisible, setClariVisible] = useState(true);
 
   const abortControllerRef = useRef(null);
   const requestSeqRef = useRef(0);
@@ -232,10 +240,26 @@ export default function App() {
     }
   };
 
+  const handleExportMarkdown = () => {
+    if (!editableBrief) return;
+    const markdown = formatBriefAndQuestions(
+      editableBrief,
+      editableQuestions,
+      editableChecklist
+    );
+    downloadMarkdownFile('infera-project-brief.md', markdown);
+  };
+
+  const handlePrint = () => {
+    window.print();
+  };
+
   return (
     <MotionConfig reducedMotion="user">
-      <div className="min-h-screen bg-canvas text-ink flex flex-col overflow-x-clip">
-      <Header
+      <div className="relative min-h-screen bg-canvas text-ink flex flex-col overflow-x-clip">
+        <AmbientBackground />
+        <div className="relative z-10 flex-1 flex flex-col">
+          <Header
         view={view}
         onGoHome={handleGoHome}
         onStartReview={handleStartReview}
@@ -282,7 +306,12 @@ export default function App() {
               exit={{ opacity: 0, y: -6 }}
               transition={TRANSITIONS.view}
             >
-              <LandingPage onStartReview={handleStartReview} />
+              <LandingPage
+                onStartReview={handleStartReview}
+                clariVisible={clariVisible}
+                onDismissClari={() => setClariVisible(false)}
+                onReopenClari={() => setClariVisible(true)}
+              />
             </motion.div>
           )}
 
@@ -303,6 +332,9 @@ export default function App() {
                 onSubmit={handleAnalyze}
                 isLoading={isLoading}
                 error={error}
+                clariVisible={clariVisible}
+                onDismissClari={() => setClariVisible(false)}
+                onReopenClari={() => setClariVisible(true)}
               />
             </motion.div>
           )}
@@ -322,13 +354,34 @@ export default function App() {
               missingCount={analysis.missing?.length || 0}
               questionCount={editableQuestions.length}
               verifiedConfirmedCount={analysis.meta?.verifiedConfirmedCount || 0}
+              hasUnsavedEdits={hasAnyEdits}
+              onExportMarkdown={handleExportMarkdown}
+              onPrint={handlePrint}
             />
+
+            <ClarifyFirstPanel
+              missing={analysis.missing}
+              unclear={analysis.unclear}
+              questions={editableQuestions}
+              onSelectEvidence={handleSelectEvidence}
+            />
+
+            <div className="no-print">
+              <ClarityCompanion
+                variant="workspace"
+                title="Clari · Review Guide"
+                visible={clariVisible}
+                onDismiss={() => setClariVisible(false)}
+                onReopen={() => setClariVisible(true)}
+                message="Start with the unresolved decisions above, inspect each highlighted quote verbatim, and confirm every decision yourself before exporting."
+              />
+            </div>
 
             {/* Mobile workspace switcher */}
             <div
               role="tablist"
               aria-label="Workspace sections"
-              className="lg:hidden sticky top-16 z-30 -mx-4 px-4 py-2 bg-canvas/95 backdrop-blur-sm border-b border-border flex gap-2"
+              className="no-print lg:hidden sticky top-16 z-30 -mx-4 px-4 py-2 bg-canvas/95 backdrop-blur-sm border-b border-border flex gap-2"
             >
               <button
                 type="button"
@@ -416,7 +469,8 @@ export default function App() {
           )}
         </AnimatePresence>
       </main>
-    </div>
+        </div>
+      </div>
     </MotionConfig>
   );
 }

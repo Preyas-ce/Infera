@@ -7,7 +7,7 @@ export default function Header({
   onReset,
 }) {
   return (
-    <header className="sticky top-0 z-40 border-b border-border/90 bg-paper/90 backdrop-blur-sm">
+    <header className="no-print sticky top-0 z-40 border-b border-border/90 bg-paper/90 backdrop-blur-sm">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
         <button
           type="button"

@@ -8,6 +8,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { PANEL_COLLAPSE_VARIANTS, SPRINGS, usePointerCapability } from '../utils/motion.js';
+import ClarityCompanion from './ClarityCompanion.jsx';
 
 const SAMPLE_PRESETS = [
   'Build a modern website quickly.',
@@ -21,12 +22,22 @@ const MINI_STEPS = [
   { num: '3', label: 'Edit & export brief' },
 ];
 
+const PROCESSING_STEPS = [
+  'Preserving the original request verbatim',
+  'Analysing wording and requirements',
+  'Matching relevant source quotations',
+  'Preparing the reviewable brief',
+];
+
 export default function RequestInput({
   value,
   onChange,
   onSubmit,
   isLoading = false,
   error = null,
+  clariVisible = true,
+  onDismissClari,
+  onReopenClari,
 }) {
   const [pasteNotice, setPasteNotice] = useState(null);
   const [isFocused, setIsFocused] = useState(false);
@@ -94,6 +105,16 @@ export default function RequestInput({
           ))}
         </ol>
       </div>
+
+      {/* Contextual tip from Clari — positioned cleanly above the form */}
+      <ClarityCompanion
+        variant="compact"
+        title="Clari · Tip"
+        visible={clariVisible}
+        onDismiss={onDismissClari}
+        onReopen={onReopenClari}
+        message="Keep the client’s exact words—even vague ones. Infera only highlights quotes it can verify verbatim, and flags gaps for you to decide."
+      />
 
       <form onSubmit={handleSubmit} className="space-y-5">
         <motion.div
@@ -214,9 +235,18 @@ export default function RequestInput({
         {error && (
           <div
             role="alert"
-            className="bg-missing-bg border border-missing-text/25 text-missing-text rounded-xl px-4 py-3 text-sm leading-relaxed"
+            className="bg-missing-bg border border-missing-text/25 text-missing-text rounded-xl px-4 py-3 text-sm leading-relaxed flex flex-wrap items-center justify-between gap-3"
           >
-            {error}
+            <span>{error}</span>
+            {canSubmit && (
+              <button
+                type="button"
+                onClick={onSubmit}
+                className="px-3 py-1.5 rounded-lg border border-missing-text/35 bg-paper text-xs font-medium text-missing-text hover:bg-missing-bg/50 transition-colors shrink-0 focus:outline-none focus:ring-2 focus:ring-iris"
+              >
+                Try Again
+              </button>
+            )}
           </div>
         )}
 
@@ -234,15 +264,24 @@ export default function RequestInput({
             >
               <div className="flex items-center gap-2.5 text-sm font-medium text-plum">
                 <Loader2 className="w-4 h-4 text-iris animate-spin shrink-0" aria-hidden="true" />
-                <span>Analysing your request and checking source quotes verbatim&hellip;</span>
+                <span>Preparing your clarification workspace&hellip;</span>
               </div>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5" aria-hidden="true">
-                <div className="h-10 rounded-lg bg-canvas animate-pulse" />
-                <div className="h-10 rounded-lg bg-canvas animate-pulse" />
-                <div className="h-10 rounded-lg bg-canvas animate-pulse" />
-              </div>
+              <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-muted">
+                {PROCESSING_STEPS.map((label) => (
+                  <li
+                    key={label}
+                    className="flex items-center gap-2 rounded-lg bg-canvas/70 border border-border/70 px-3 py-2"
+                  >
+                    <span
+                      className="w-1.5 h-1.5 rounded-full bg-iris animate-pulse shrink-0"
+                      aria-hidden="true"
+                    />
+                    <span>{label}</span>
+                  </li>
+                ))}
+              </ul>
               <p className="text-xs text-muted">
-                This typically takes a few seconds depending on API availability.
+                Your original wording is kept intact. This usually takes a few seconds.
               </p>
             </motion.div>
           )}

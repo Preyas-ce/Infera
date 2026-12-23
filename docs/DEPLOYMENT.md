@@ -64,7 +64,7 @@ Both `client/` and `server/` can be deployed as separate Vercel projects from th
 
 ### 1. Backend (`server/` as a Vercel Express Function)
 - **Root Directory:** `server`
-- **Framework Preset:** Express (auto-detected by Vercel via `export default app` in `server/index.js` and `server/app.js`)
+- **Framework Preset:** Express (auto-detected by Vercel via the single `export default app` entrypoint in `server/index.js`; `server/createApp.js` only exports the named `createApp()` factory)
 - **Config file (`vercel.json`):** **Not required** — Vercel supports zero-configuration Express deployments when the entrypoint exports the Express app as default.
 - **Environment Variables:**
   - `GEMINI_API_KEY` — your server-side Gemini API key

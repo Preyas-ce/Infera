@@ -143,3 +143,16 @@ export async function copyToClipboard(text) {
     throw new Error('Clipboard copy failed.');
   }
 }
+
+export function downloadMarkdownFile(filename, content) {
+  const safeName = filename || 'infera-project-brief.md';
+  const blob = new Blob([content], { type: 'text/markdown;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = safeName;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}

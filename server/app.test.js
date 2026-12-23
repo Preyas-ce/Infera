@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
-import { createApp, default as defaultApp } from './app.js';
+import { createApp } from './createApp.js';
 import indexApp from './index.js';
 import {
   AnalysisConfigError,
@@ -182,18 +182,16 @@ test('CORS allows configured origins and blocks unlisted origins', async () => {
   });
 });
 
-test('Default Express exports serve /api/health without starting a separate listener', async () => {
-  for (const exportedApp of [defaultApp, indexApp]) {
-    await withServer(exportedApp, async (base) => {
-      const res = await fetch(`${base}/api/health`);
-      assert.equal(res.status, 200);
-      assert.equal(res.headers.get('x-powered-by'), null);
-      assert.equal(res.headers.get('x-content-type-options'), 'nosniff');
-      const data = await res.json();
-      assert.equal(data.status, 'ok');
-      assert.equal(data.service, 'infera-server');
-    });
-  }
+test('Default Express entrypoint export (index.js) serves /api/health without starting a separate listener', async () => {
+  await withServer(indexApp, async (base) => {
+    const res = await fetch(`${base}/api/health`);
+    assert.equal(res.status, 200);
+    assert.equal(res.headers.get('x-powered-by'), null);
+    assert.equal(res.headers.get('x-content-type-options'), 'nosniff');
+    const data = await res.json();
+    assert.equal(data.status, 'ok');
+    assert.equal(data.service, 'infera-server');
+  });
 });
 
 test('POST /api/analyze rejects non-JSON Content-Type with 415', async () => {

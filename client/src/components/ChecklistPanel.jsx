@@ -203,7 +203,11 @@ export default function ChecklistPanel({
           </button>
         </div>
       ) : (
-        <ul className="divide-y divide-border">
+        <>
+          <div className="px-5 py-2 border-b border-border/70 bg-canvas/35 text-[11px] text-muted">
+            Checking a task complete tracks your workflow—it does not verify the underlying requirement.
+          </div>
+          <ul className="divide-y divide-border">
           <AnimatePresence initial={false}>
             {checklist.map((item) => {
               const isEditingItem = editingId === item.id;
@@ -332,6 +336,7 @@ export default function ChecklistPanel({
             })}
           </AnimatePresence>
         </ul>
+        </>
       )}
     </section>
   );

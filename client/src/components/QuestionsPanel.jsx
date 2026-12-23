@@ -215,7 +215,23 @@ export default function QuestionsPanel({
           </button>
         </div>
       ) : (
-        <ol className="divide-y divide-border">
+        <>
+          <div className="px-5 py-2.5 border-b border-border/70 bg-canvas/35 flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted">
+            <div className="flex flex-wrap items-center gap-1.5">
+              {Array.from(
+                new Set(questions.map((q) => q.category || 'General'))
+              ).map((cat) => (
+                <span
+                  key={cat}
+                  className="font-mono text-[10px] uppercase tracking-wider px-2 py-0.5 rounded bg-paper border border-border text-plum/85"
+                >
+                  {cat}
+                </span>
+              ))}
+            </div>
+            <span>Top-priority questions (P1) help prevent scope rework.</span>
+          </div>
+          <ol className="divide-y divide-border">
           <AnimatePresence initial={false}>
             {questions.map((item, index) => {
               const isEditingItem = editingId === item.id;
@@ -378,6 +394,7 @@ export default function QuestionsPanel({
             })}
           </AnimatePresence>
         </ol>
+        </>
       )}
     </section>
   );
