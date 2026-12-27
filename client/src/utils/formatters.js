@@ -1,3 +1,9 @@
+import {
+  AI_TRANSLATION_LABEL,
+  formatLanguageSummary,
+  normalizeEvidenceTranslation,
+} from './languageLabels.js';
+
 export function getBriefDeliverableStrings(brief = {}) {
   if (Array.isArray(brief.deliverableItems)) {
     return brief.deliverableItems
@@ -108,11 +114,52 @@ export function formatQuestionsMessage(questions = []) {
   ].join('\n');
 }
 
-export function formatBriefAndQuestions(brief, questions, checklist = []) {
-  const sections = [formatBriefMarkdown(brief)];
+export function formatEvidenceTranslationsMarkdown({ confirmed = [], unclear = [] } = {}) {
+  const lines = [];
+
+  for (const item of confirmed) {
+    const translation = normalizeEvidenceTranslation(item?.evidenceTranslation);
+    if (!translation) continue;
+    lines.push(
+      `- Original quote: "${item.evidence}"`,
+      `  - ${AI_TRANSLATION_LABEL}: ${translation}`
+    );
+  }
+
+  for (const item of unclear) {
+    const translation = normalizeEvidenceTranslation(item?.evidenceTranslation);
+    if (!translation) continue;
+    lines.push(
+      `- Original quote (${item.term}): "${item.evidence}"`,
+      `  - ${AI_TRANSLATION_LABEL}: ${translation}`
+    );
+  }
+
+  if (lines.length === 0) return '';
+  return ['## Supplementary Evidence Translations', '', ...lines].join('\n');
+}
+
+export function formatBriefAndQuestions(brief, questions, checklist = [], options = {}) {
+  const sections = [];
+
+  if (options?.languageMeta) {
+    sections.push(`> ${formatLanguageSummary(options.languageMeta)}`, '');
+  }
+
+  sections.push(formatBriefMarkdown(brief));
+
   if (Array.isArray(checklist) && checklist.length > 0) {
     sections.push('', '---', '', formatChecklistMarkdown(checklist));
   }
+
+  const translationsBlock = formatEvidenceTranslationsMarkdown({
+    confirmed: options?.confirmed || [],
+    unclear: options?.unclear || [],
+  });
+  if (translationsBlock) {
+    sections.push('', '---', '', translationsBlock);
+  }
+
   sections.push(
     '',
     '---',

@@ -1,4 +1,4 @@
-const WORD_CHAR_RE = /[\p{L}\p{N}_]/u;
+const WORD_CHAR_RE = /[\p{L}\p{M}\p{N}_\u200C\u200D]/u;
 
 function createUnverifiedSpan(status) {
   return {

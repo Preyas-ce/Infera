@@ -1,5 +1,18 @@
 import { z } from 'zod';
 
+export const sourceLanguageSchema = z.enum(['auto', 'en', 'hi', 'gu']);
+
+export const outputLanguageSchema = z.enum(['en', 'hi', 'gu']);
+
+export const detectedLanguageSchema = z.enum(['hi', 'gu', 'mixed', 'unknown']);
+
+export const languageMetaSchema = z.object({
+  sourceLanguage: sourceLanguageSchema,
+  outputLanguage: outputLanguageSchema,
+  detectedLanguage: detectedLanguageSchema,
+  isMixed: z.boolean(),
+});
+
 export const analyzeRequestSchema = z.object({
   requestText: z
     .string({
@@ -14,6 +27,8 @@ export const analyzeRequestSchema = z.object({
     .refine((value) => value.length <= 5000, {
       message: 'requestText must be at most 5000 characters long.',
     }),
+  sourceLanguage: sourceLanguageSchema.default('auto'),
+  outputLanguage: outputLanguageSchema.default('en'),
 });
 
 export const evidenceSpanSchema = z.object({
@@ -26,12 +41,14 @@ export const evidenceSpanSchema = z.object({
 export const confirmedItemSchema = z.object({
   item: z.string().min(1),
   evidence: z.string().min(1),
+  evidenceTranslation: z.string().nullable().optional(),
   reason: z.string().min(1),
 });
 
 export const unclearItemSchema = z.object({
   term: z.string().min(1),
   evidence: z.string().min(1),
+  evidenceTranslation: z.string().nullable().optional(),
   reason: z.string().min(1),
 });
 
@@ -174,4 +191,5 @@ export const analysisResponseSchema = z.object({
   checklist: z.array(resolvedChecklistItemSchema),
   clientQuestions: z.array(clientQuestionSchema).max(6),
   meta: analysisMetaSchema,
+  languageMeta: languageMetaSchema.optional(),
 });

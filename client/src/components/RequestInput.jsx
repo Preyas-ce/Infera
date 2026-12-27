@@ -3,11 +3,16 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import {
   ArrowRight,
   ClipboardPaste,
+  Languages,
   Loader2,
   ShieldAlert,
   Trash2,
 } from 'lucide-react';
 import { PANEL_COLLAPSE_VARIANTS, SPRINGS, usePointerCapability } from '../utils/motion.js';
+import {
+  INPUT_LANGUAGE_OPTIONS,
+  OUTPUT_LANGUAGE_OPTIONS,
+} from '../utils/languageLabels.js';
 import ClarityCompanion from './ClarityCompanion.jsx';
 
 const SAMPLE_PRESETS = [
@@ -32,6 +37,10 @@ const PROCESSING_STEPS = [
 export default function RequestInput({
   value,
   onChange,
+  sourceLanguage = 'auto',
+  onSourceLanguageChange,
+  outputLanguage = 'en',
+  onOutputLanguageChange,
   onSubmit,
   isLoading = false,
   error = null,
@@ -203,6 +212,53 @@ export default function RequestInput({
             </span>
           </div>
         </motion.div>
+
+        <div className="bg-paper border border-border rounded-2xl px-4 sm:px-5 py-3.5 shadow-card flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div className="flex items-center gap-2 text-xs font-medium text-plum">
+            <Languages className="w-4 h-4 text-iris shrink-0" aria-hidden="true" />
+            <span>Language settings</span>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:w-auto w-full">
+            <label className="flex flex-col gap-1 text-xs">
+              <span className="font-mono text-[10px] uppercase tracking-wider text-muted">
+                Input language
+              </span>
+              <select
+                value={sourceLanguage}
+                disabled={isLoading}
+                onChange={(event) => onSourceLanguageChange?.(event.target.value)}
+                aria-label="Input language"
+                className="min-w-[150px] px-3 py-1.5 rounded-lg border border-border bg-canvas/45 text-xs font-medium text-plum focus:outline-none focus:border-iris focus:ring-2 focus:ring-iris/15 disabled:opacity-60"
+              >
+                {INPUT_LANGUAGE_OPTIONS.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <label className="flex flex-col gap-1 text-xs">
+              <span className="font-mono text-[10px] uppercase tracking-wider text-muted">
+                Output language
+              </span>
+              <select
+                value={outputLanguage}
+                disabled={isLoading}
+                onChange={(event) => onOutputLanguageChange?.(event.target.value)}
+                aria-label="Output language"
+                className="min-w-[150px] px-3 py-1.5 rounded-lg border border-border bg-canvas/45 text-xs font-medium text-plum focus:outline-none focus:border-iris focus:ring-2 focus:ring-iris/15 disabled:opacity-60"
+              >
+                {OUTPUT_LANGUAGE_OPTIONS.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+        </div>
 
         {pasteNotice && (
           <p role="status" className="text-xs text-muted px-1">

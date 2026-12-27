@@ -433,3 +433,214 @@ test('17. Checklist item and deliverable with no supporting evidence are never l
   assert.equal(enriched.checklist[2].provenanceStatus, 'unverified_downgraded');
   assert.equal(enriched.checklist[2].unverifiedReason, 'not_linked_to_confirmed');
 });
+
+test('18. Hindi (Devanagari) exact quote preserves UTF-16 offsets and matra word boundaries', () => {
+  const raw = 'हमें एक आधुनिक वेबसाइट चाहिए।';
+  const quote = 'एक आधुनिक वेबसाइट चाहिए';
+  const evSpan = resolveExactSpan(raw, quote);
+
+  assert.equal(evSpan.verified, true);
+  assert.equal(raw.slice(evSpan.start, evSpan.end), quote);
+
+  // Danda (।) is punctuation so it acts as a clean right word boundary
+  const endTermSpan = resolveTermSpanInEvidence(raw, evSpan, 'चाहिए');
+  assert.equal(endTermSpan.verified, true);
+  assert.equal(raw.slice(endTermSpan.start, endTermSpan.end), 'चाहिए');
+
+  const segments = buildHighlightedSegments(raw, {
+    confirmed: [
+      {
+        id: 'confirmed-1',
+        item: 'Modern website',
+        evidence: quote,
+        reason: 'Explicitly requested in Hindi.',
+        evidenceSpan: evSpan,
+      },
+    ],
+    unclear: [],
+  });
+  assert.equal(segments.map((s) => s.content).join(''), raw);
+  assert.equal(segments.find((s) => s.type === 'highlight')?.content, quote);
+});
+
+test('19. Gujarati exact quote preserves UTF-16 offsets and punctuation boundaries', () => {
+  const raw = 'અમને એક સરળ વેબસાઇટ જોઈએ છે, જે ઝડપી હોય.';
+  const quote = 'સરળ વેબસાઇટ જોઈએ છે';
+  const evSpan = resolveExactSpan(raw, quote);
+
+  assert.equal(evSpan.verified, true);
+  assert.equal(raw.slice(evSpan.start, evSpan.end), quote);
+
+  const termSpan = resolveTermSpanInEvidence(raw, evSpan, 'સરળ');
+  assert.equal(termSpan.verified, true);
+  assert.equal(raw.slice(termSpan.start, termSpan.end), 'સરળ');
+
+  const segments = buildHighlightedSegments(raw, {
+    confirmed: [
+      {
+        id: 'confirmed-1',
+        item: 'Simple website',
+        evidence: quote,
+        reason: 'Explicitly requested in Gujarati.',
+        evidenceSpan: evSpan,
+      },
+    ],
+    unclear: [],
+  });
+  assert.equal(segments.map((s) => s.content).join(''), raw);
+});
+
+test('20. Combining mark (matra/virama) prevents partial-word term matches in Hindi and Gujarati', () => {
+  // Hindi: "काम" must NOT match inside "कामा" (next code point is matra U+093E \p{M})
+  const hiRaw = 'हमें कामा के लिए पोर्टल और काम चाहिए।';
+  const hiFirstEv = resolveExactSpan(hiRaw, 'हमें कामा के लिए');
+  assert.equal(hiFirstEv.verified, true);
+  assert.deepEqual(resolveTermSpanInEvidence(hiRaw, hiFirstEv, 'काम'), {
+    start: null,
+    end: null,
+    verified: false,
+    status: 'not_found',
+  });
+
+  const hiSecondEv = resolveExactSpan(hiRaw, 'और काम चाहिए');
+  assert.equal(hiSecondEv.verified, true);
+  const hiValid = resolveTermSpanInEvidence(hiRaw, hiSecondEv, 'काम');
+  assert.equal(hiValid.verified, true);
+  assert.equal(hiRaw.slice(hiValid.start, hiValid.end), 'काम');
+
+  // Gujarati: "કામ" must NOT match inside "કામા" (next code point is matra U+0ABE \p{M})
+  const guRaw = 'અમને કામા માટે પોર્ટલ અને કામ જોઈએ છે.';
+  const guFirstEv = resolveExactSpan(guRaw, 'અમને કામા માટે');
+  assert.equal(guFirstEv.verified, true);
+  assert.deepEqual(resolveTermSpanInEvidence(guRaw, guFirstEv, 'કામ'), {
+    start: null,
+    end: null,
+    verified: false,
+    status: 'not_found',
+  });
+
+  const guSecondEv = resolveExactSpan(guRaw, 'અને કામ જોઈએ છે');
+  assert.equal(guSecondEv.verified, true);
+  const guValid = resolveTermSpanInEvidence(guRaw, guSecondEv, 'કામ');
+  assert.equal(guValid.verified, true);
+  assert.equal(guRaw.slice(guValid.start, guValid.end), 'કામ');
+
+  // Virama (halant \p{M}) prevents partial match inside conjunct/inflected token
+  const viramaRaw = 'हमें प्र का उदाहरण चाहिए।';
+  const viramaEv = resolveExactSpan(viramaRaw, 'हमें प्र का');
+  assert.equal(viramaEv.verified, true);
+  assert.deepEqual(resolveTermSpanInEvidence(viramaRaw, viramaEv, 'प'), {
+    start: null,
+    end: null,
+    verified: false,
+    status: 'not_found',
+  });
+});
+
+test('21. Indic join controls ZWJ (U+200D) and ZWNJ (U+200C) act as word characters', () => {
+  const zwjRaw = 'प\u200Dर वाला शब्द';
+  const zwjEv = resolveExactSpan(zwjRaw, 'प\u200Dर वाला');
+  assert.equal(zwjEv.verified, true);
+  assert.deepEqual(resolveTermSpanInEvidence(zwjRaw, zwjEv, 'प'), {
+    start: null,
+    end: null,
+    verified: false,
+    status: 'not_found',
+  });
+  assert.equal(resolveTermSpanInEvidence(zwjRaw, zwjEv, 'प\u200Dर').verified, true);
+
+  const zwnjRaw = 'ક\u200Cર માટે શબ્દ';
+  const zwnjEv = resolveExactSpan(zwnjRaw, 'ક\u200Cર માટે');
+  assert.equal(zwnjEv.verified, true);
+  assert.deepEqual(resolveTermSpanInEvidence(zwnjRaw, zwnjEv, 'ક'), {
+    start: null,
+    end: null,
+    verified: false,
+    status: 'not_found',
+  });
+  assert.equal(resolveTermSpanInEvidence(zwnjRaw, zwnjEv, 'ક\u200Cર').verified, true);
+});
+
+test('22. Mixed Hindi-English and Gujarati-English requests match untouched source accurately', () => {
+  const hiEnRaw = 'हमें ecommerce website चाहिए with UPI payment।';
+  const hiEnEv = resolveExactSpan(hiEnRaw, 'ecommerce website चाहिए');
+  assert.equal(hiEnEv.verified, true);
+  assert.equal(hiEnRaw.slice(hiEnEv.start, hiEnEv.end), 'ecommerce website चाहिए');
+
+  const guEnRaw = 'અમને booking portal જોઈએ છે with SMS alerts.';
+  const guEnEv = resolveExactSpan(guEnRaw, 'booking portal જોઈએ છે');
+  assert.equal(guEnEv.verified, true);
+  assert.equal(guEnRaw.slice(guEnEv.start, guEnEv.end), 'booking portal જોઈએ છે');
+
+  const segments = buildHighlightedSegments(guEnRaw, {
+    confirmed: [
+      {
+        id: 'confirmed-1',
+        item: 'Booking portal',
+        evidence: 'booking portal જોઈએ છે',
+        reason: 'Mixed Gujarati-English request.',
+        evidenceSpan: guEnEv,
+      },
+    ],
+    unclear: [],
+  });
+  assert.equal(segments.map((s) => s.content).join(''), guEnRaw);
+});
+
+test('23. Repeated Hindi and Gujarati evidence quotes are marked ambiguous', () => {
+  const hiRaw = 'जल्दी चाहिए। सच में जल्दी चाहिए।';
+  assert.deepEqual(resolveExactSpan(hiRaw, 'जल्दी चाहिए'), {
+    start: null,
+    end: null,
+    verified: false,
+    status: 'ambiguous',
+  });
+
+  const guRaw = 'ઝડપી જોઈએ છે. ખરેખર ઝડપી જોઈએ છે.';
+  assert.deepEqual(resolveExactSpan(guRaw, 'ઝડપી જોઈએ છે'), {
+    start: null,
+    end: null,
+    verified: false,
+    status: 'ambiguous',
+  });
+});
+
+test('24. Translated paraphrases are unverified and forged model verified/offsets are ignored', () => {
+  const raw = 'हमें एक नई वेबसाइट चाहिए।';
+  const analysis = makeBaseAnalysis({
+    confirmed: [
+      {
+        item: 'New website',
+        evidence: 'We need a new website.',
+        reason: 'Translated instead of verbatim quote.',
+        verified: true,
+        evidenceSpan: { start: 0, end: 10, verified: true, status: 'verified' },
+      },
+    ],
+    brief: {
+      overview: 'Build a new website.',
+      confirmedDeliverables: [
+        { text: 'New website', evidence: 'We need a new website.' },
+      ],
+      unresolvedNote: 'Timeline to be confirmed.',
+    },
+  });
+
+  const enriched = resolveAnalysisEvidence(raw, analysis);
+  assert.equal(enriched.confirmed[0].evidenceSpan.verified, false);
+  assert.equal(enriched.confirmed[0].evidenceSpan.status, 'not_found');
+  assert.equal(enriched.confirmed[0].verificationStatus, 'unverified_quote');
+  assert.deepEqual(enriched.brief.confirmedDeliverables, []);
+  assert.deepEqual(enriched.brief.unverifiedSuggestions, ['New website']);
+  assert.equal(enriched.meta.verifiedConfirmedCount, 0);
+  assert.equal(enriched.meta.unverifiedConfirmedCount, 1);
+});
+
+test('25. Danda (।) acts as a boundary for Hindi unclear terms in evidence', () => {
+  const raw = 'वेबसाइट आधुनिक।';
+  const evSpan = resolveExactSpan(raw, 'वेबसाइट आधुनिक।');
+  assert.equal(evSpan.verified, true);
+  const termSpan = resolveTermSpanInEvidence(raw, evSpan, 'आधुनिक');
+  assert.equal(termSpan.verified, true);
+  assert.equal(raw.slice(termSpan.start, termSpan.end), 'आधुनिक');
+});

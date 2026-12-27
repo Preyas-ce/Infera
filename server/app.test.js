@@ -182,6 +182,16 @@ test('CORS allows configured origins and blocks unlisted origins', async () => {
   });
 });
 
+test('CORS rejects wildcard "*" configuration and arbitrary origins', async () => {
+  const app = createApp({ corsOrigin: '*' });
+  await withServer(app, async (base) => {
+    const res = await fetch(`${base}/api/health`, {
+      headers: { origin: 'https://arbitrary.example' },
+    });
+    assert.equal(res.headers.get('access-control-allow-origin'), null);
+  });
+});
+
 test('Default Express entrypoint export (index.js) serves /api/health without starting a separate listener', async () => {
   await withServer(indexApp, async (base) => {
     const res = await fetch(`${base}/api/health`);
@@ -212,5 +222,138 @@ test('POST /api/analyze rejects non-JSON Content-Type with 415', async () => {
     assert.equal(res.status, 415);
     assert.equal((await res.json()).error, 'Content-Type must be application/json.');
     assert.equal(called, false);
+  });
+});
+
+test('POST /api/analyze applies language defaults and returns server-computed languageMeta for legacy request', async () => {
+  let receivedOptions = null;
+  const app = createApp({
+    analyzeFn: async (_text, options) => {
+      receivedOptions = options;
+      return {
+        ok: true,
+        // Forged metadata must be overwritten by the server
+        languageMeta: {
+          sourceLanguage: 'gu',
+          outputLanguage: 'hi',
+          detectedLanguage: 'gu',
+          isMixed: true,
+        },
+      };
+    },
+  });
+
+  await withServer(app, async (base) => {
+    const res = await fetch(`${base}/api/analyze`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ requestText: 'Build a modern website for my company.' }),
+    });
+    assert.equal(res.status, 200);
+    const body = await res.json();
+
+    assert.equal(receivedOptions.sourceLanguage, 'auto');
+    assert.equal(receivedOptions.outputLanguage, 'en');
+    assert.equal(receivedOptions.detected.detectedLanguage, 'unknown');
+    assert.deepEqual(body.languageMeta, {
+      sourceLanguage: 'auto',
+      outputLanguage: 'en',
+      detectedLanguage: 'unknown',
+      isMixed: false,
+    });
+  });
+});
+
+test('POST /api/analyze supports explicit sourceLanguage and outputLanguage and rejects invalid values', async () => {
+  let lastOptions = null;
+  const app = createApp({
+    analyzeFn: async (_text, options) => {
+      lastOptions = options;
+      return { ok: true };
+    },
+  });
+
+  await withServer(app, async (base) => {
+    const cases = [
+      {
+        payload: {
+          requestText: 'हमें एक आधुनिक वेबसाइट चाहिए।',
+          sourceLanguage: 'hi',
+          outputLanguage: 'hi',
+        },
+        expectedMeta: {
+          sourceLanguage: 'hi',
+          outputLanguage: 'hi',
+          detectedLanguage: 'hi',
+          isMixed: false,
+        },
+      },
+      {
+        payload: {
+          requestText: 'અમને એક સરળ વેબસાઇટ જોઈએ છે.',
+          sourceLanguage: 'gu',
+          outputLanguage: 'en',
+        },
+        expectedMeta: {
+          sourceLanguage: 'gu',
+          outputLanguage: 'en',
+          detectedLanguage: 'gu',
+          isMixed: false,
+        },
+      },
+      {
+        payload: {
+          requestText: 'हमें booking portal चाहिए with SMS।',
+          sourceLanguage: 'auto',
+          outputLanguage: 'gu',
+        },
+        expectedMeta: {
+          sourceLanguage: 'auto',
+          outputLanguage: 'gu',
+          detectedLanguage: 'mixed',
+          isMixed: true,
+        },
+      },
+      {
+        payload: {
+          requestText: 'Hume ek website chahiye.',
+          sourceLanguage: 'en',
+          outputLanguage: 'en',
+        },
+        expectedMeta: {
+          sourceLanguage: 'en',
+          outputLanguage: 'en',
+          detectedLanguage: 'unknown',
+          isMixed: false,
+        },
+      },
+    ];
+
+    for (const c of cases) {
+      const res = await fetch(`${base}/api/analyze`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(c.payload),
+      });
+      assert.equal(res.status, 200);
+      const body = await res.json();
+      assert.deepEqual(body.languageMeta, c.expectedMeta);
+      assert.equal(lastOptions.sourceLanguage, c.expectedMeta.sourceLanguage);
+      assert.equal(lastOptions.outputLanguage, c.expectedMeta.outputLanguage);
+    }
+
+    const badSource = await fetch(`${base}/api/analyze`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ requestText: 'Build a site.', sourceLanguage: 'fr' }),
+    });
+    assert.equal(badSource.status, 400);
+
+    const badOutput = await fetch(`${base}/api/analyze`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ requestText: 'Build a site.', outputLanguage: 'de' }),
+    });
+    assert.equal(badOutput.status, 400);
   });
 });

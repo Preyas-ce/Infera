@@ -1,4 +1,22 @@
 import { CheckCircle2, AlertTriangle, CircleSlash, ShieldAlert } from 'lucide-react';
+import {
+  AI_TRANSLATION_LABEL,
+  normalizeEvidenceTranslation,
+} from '../utils/languageLabels.js';
+
+function EvidenceTranslationNote({ translation }) {
+  const text = normalizeEvidenceTranslation(translation);
+  if (!text) return null;
+
+  return (
+    <div className="rounded-md border border-dashed border-iris/30 bg-iris-soft/35 px-2.5 py-1.5 space-y-0.5">
+      <p className="font-mono text-[10px] uppercase tracking-wider text-iris-deep font-medium">
+        {AI_TRANSLATION_LABEL}
+      </p>
+      <p className="text-xs text-plum/85 leading-relaxed break-words">{text}</p>
+    </div>
+  );
+}
 
 function SectionCard({
   label,
@@ -130,6 +148,8 @@ export default function ClassificationPanel({
                       &ldquo;{entry.evidence}&rdquo;
                     </blockquote>
 
+                    <EvidenceTranslationNote translation={entry.evidenceTranslation} />
+
                     <p className="text-xs text-muted leading-relaxed">
                       <span className="font-medium text-plum/85">AI interpretation:</span>{' '}
                       {entry.reason}
@@ -193,6 +213,8 @@ export default function ClassificationPanel({
                   <blockquote className="font-mono text-xs text-muted bg-canvas border border-border rounded-md px-2.5 py-1.5 inline-block max-w-full break-words">
                     &ldquo;{entry.evidence}&rdquo;
                   </blockquote>
+
+                  <EvidenceTranslationNote translation={entry.evidenceTranslation} />
 
                   <p className="text-xs text-muted leading-relaxed">
                     <span className="font-medium text-plum/85">AI interpretation:</span>{' '}
